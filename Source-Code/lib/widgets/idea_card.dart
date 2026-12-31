@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
 
-class IdeaCard extends StatelessWidget {
+class IdeaCard extends StatefulWidget {
   const IdeaCard({
     super.key,
     required this.idea,
@@ -21,21 +21,53 @@ class IdeaCard extends StatelessWidget {
   final VoidCallback? onDelete;
 
   @override
+  State<IdeaCard> createState() => _IdeaCardState();
+}
+
+class _IdeaCardState extends State<IdeaCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final idea = widget.idea;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final catColor = idea.category.color;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: theme.cardTheme.color ?? colors.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: _hovered
+                ? colors.primary.withValues(alpha: 0.45)
+                : colors.outlineVariant.withValues(alpha: 0.4),
+            width: _hovered ? 1.4 : 1,
+          ),
+          boxShadow: _hovered
+              ? [
+                  BoxShadow(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : [],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               Row(
                 children: [
                   Flexible(
@@ -84,17 +116,23 @@ class IdeaCard extends StatelessWidget {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: idea.isBookmarked ? 'Remove bookmark' : 'Save idea',
-                    onPressed: onBookmark,
-                    icon: Icon(
-                      idea.isBookmarked
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: idea.isBookmarked
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
+                    onPressed: widget.onBookmark,
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      transitionBuilder: (child, anim) =>
+                          ScaleTransition(scale: anim, child: child),
+                      child: Icon(
+                        idea.isBookmarked
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        key: ValueKey(idea.isBookmarked),
+                        color: idea.isBookmarked
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  if (onEdit != null || onDelete != null)
+                  if (widget.onEdit != null || widget.onDelete != null)
                     PopupMenuButton<String>(
                       tooltip: 'Manage idea',
                       padding: EdgeInsets.zero,
@@ -104,9 +142,9 @@ class IdeaCard extends StatelessWidget {
                         color: colors.onSurfaceVariant,
                       ),
                       onSelected: (value) {
-                        if (value == 'view') onTap();
-                        if (value == 'edit') onEdit?.call();
-                        if (value == 'delete') onDelete?.call();
+                        if (value == 'view') widget.onTap();
+                        if (value == 'edit') widget.onEdit?.call();
+                        if (value == 'delete') widget.onDelete?.call();
                       },
                       itemBuilder: (context) => [
                         const PopupMenuItem(
@@ -119,7 +157,7 @@ class IdeaCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (onEdit != null)
+                        if (widget.onEdit != null)
                           const PopupMenuItem(
                             value: 'edit',
                             child: Row(
@@ -130,7 +168,7 @@ class IdeaCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                        if (onDelete != null)
+                        if (widget.onDelete != null)
                           PopupMenuItem(
                             value: 'delete',
                             child: Row(
@@ -234,13 +272,18 @@ class IdeaCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(width: 8),
-                  Material(
-                    color: idea.isLiked
-                        ? colors.primaryContainer
-                        : colors.surfaceContainerHighest.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(20),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    decoration: BoxDecoration(
+                      color: idea.isLiked
+                          ? colors.primaryContainer
+                          : colors.surfaceContainerHighest
+                              .withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     child: InkWell(
-                      onTap: onLike,
+                      onTap: widget.onLike,
                       borderRadius: BorderRadius.circular(20),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -248,14 +291,20 @@ class IdeaCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              idea.isLiked
-                                  ? Icons.thumb_up_rounded
-                                  : Icons.thumb_up_outlined,
-                              size: 15,
-                              color: idea.isLiked
-                                  ? colors.primary
-                                  : colors.onSurfaceVariant,
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              transitionBuilder: (child, anim) =>
+                                  ScaleTransition(scale: anim, child: child),
+                              child: Icon(
+                                idea.isLiked
+                                    ? Icons.thumb_up_rounded
+                                    : Icons.thumb_up_outlined,
+                                key: ValueKey(idea.isLiked),
+                                size: 15,
+                                color: idea.isLiked
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(width: 5),
                             Text(
@@ -278,6 +327,7 @@ class IdeaCard extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

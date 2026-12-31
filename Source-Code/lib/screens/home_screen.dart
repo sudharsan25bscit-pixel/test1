@@ -232,8 +232,16 @@ class _HomeScreenState extends State<HomeScreen> {
         IconButton.filledTonal(
           tooltip: widget.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
           onPressed: widget.onToggleTheme,
-          icon: Icon(
-            widget.isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, anim) =>
+                RotationTransition(turns: anim, child: child),
+            child: Icon(
+              widget.isDarkMode
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+              key: ValueKey(widget.isDarkMode),
+            ),
           ),
         ),
       ],

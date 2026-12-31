@@ -379,9 +379,14 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                         ),
                       ],
                       Expanded(
-                        child: IndexedStack(
-                          index: safeSelectedIndex,
-                          children: destinations,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          child: KeyedSubtree(
+                            key: ValueKey(safeSelectedIndex),
+                            child: destinations[safeSelectedIndex],
+                          ),
                         ),
                       ),
                     ],
