@@ -82,7 +82,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
       home: ListenableBuilder(
-        listenable: Listenable.merge([_authService, _notificationStore]),
+        listenable: _authService,
         builder: (context, _) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           if (!_authService.isInitialized) {
@@ -102,7 +102,6 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
           final userName = _authService.currentUser?.name ?? 'Creator';
           final isAdmin = _authService.isAdmin;
           _store.activeUserName = userName;
-          final unread = _notificationStore.unreadCount;
 
           final destinations = <Widget>[
             HomeScreen(
@@ -167,14 +166,22 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                     : AppBar(
                         title: const Text('IdeaNest'),
                         actions: [
-                          IconButton(
-                            tooltip: 'Notifications',
-                            onPressed: () => setState(() => _selectedIndex = 6),
-                            icon: Badge(
-                              isLabelVisible: unread > 0,
-                              label: Text('$unread'),
-                              child: const Icon(Icons.notifications_outlined),
-                            ),
+                          ListenableBuilder(
+                            listenable: _notificationStore,
+                            builder: (context, _) {
+                              final unread = _notificationStore.unreadCount;
+                              return IconButton(
+                                tooltip: 'Notifications',
+                                onPressed: () =>
+                                    setState(() => _selectedIndex = 6),
+                                icon: Badge(
+                                  isLabelVisible: unread > 0,
+                                  label: Text('$unread'),
+                                  child:
+                                      const Icon(Icons.notifications_outlined),
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(width: 4),
                         ],
@@ -236,15 +243,29 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             label: Text('Announcements'),
                           ),
                           NavigationDrawerDestination(
-                            icon: Badge(
-                              isLabelVisible: unread > 0,
-                              label: Text('$unread'),
-                              child: const Icon(Icons.notifications_outlined),
+                            icon: ListenableBuilder(
+                              listenable: _notificationStore,
+                              builder: (context, _) {
+                                final unread = _notificationStore.unreadCount;
+                                return Badge(
+                                  isLabelVisible: unread > 0,
+                                  label: Text('$unread'),
+                                  child:
+                                      const Icon(Icons.notifications_outlined),
+                                );
+                              },
                             ),
-                            selectedIcon: Badge(
-                              isLabelVisible: unread > 0,
-                              label: Text('$unread'),
-                              child: const Icon(Icons.notifications_rounded),
+                            selectedIcon: ListenableBuilder(
+                              listenable: _notificationStore,
+                              builder: (context, _) {
+                                final unread = _notificationStore.unreadCount;
+                                return Badge(
+                                  isLabelVisible: unread > 0,
+                                  label: Text('$unread'),
+                                  child:
+                                      const Icon(Icons.notifications_rounded),
+                                );
+                              },
                             ),
                             label: const Text('Notifications'),
                           ),
@@ -341,17 +362,31 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                                     label: Text('Updates'),
                                   ),
                                   NavigationRailDestination(
-                                    icon: Badge(
-                                      isLabelVisible: unread > 0,
-                                      label: Text('$unread'),
-                                      child: const Icon(
-                                          Icons.notifications_outlined),
+                                    icon: ListenableBuilder(
+                                      listenable: _notificationStore,
+                                      builder: (context, _) {
+                                        final unread =
+                                            _notificationStore.unreadCount;
+                                        return Badge(
+                                          isLabelVisible: unread > 0,
+                                          label: Text('$unread'),
+                                          child: const Icon(
+                                              Icons.notifications_outlined),
+                                        );
+                                      },
                                     ),
-                                    selectedIcon: Badge(
-                                      isLabelVisible: unread > 0,
-                                      label: Text('$unread'),
-                                      child: const Icon(
-                                          Icons.notifications_rounded),
+                                    selectedIcon: ListenableBuilder(
+                                      listenable: _notificationStore,
+                                      builder: (context, _) {
+                                        final unread =
+                                            _notificationStore.unreadCount;
+                                        return Badge(
+                                          isLabelVisible: unread > 0,
+                                          label: Text('$unread'),
+                                          child: const Icon(
+                                              Icons.notifications_rounded),
+                                        );
+                                      },
                                     ),
                                     label: const Text('Alerts'),
                                   ),

@@ -25,7 +25,13 @@ class IdeaCard extends StatefulWidget {
 }
 
 class _IdeaCardState extends State<IdeaCard> {
-  bool _hovered = false;
+  final ValueNotifier<bool> _hovered = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hovered.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,40 +40,14 @@ class _IdeaCardState extends State<IdeaCard> {
     final colors = theme.colorScheme;
     final catColor = idea.category.color;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: theme.cardTheme.color ?? colors.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: _hovered
-                ? colors.primary.withValues(alpha: 0.45)
-                : colors.outlineVariant.withValues(alpha: 0.4),
-            width: _hovered ? 1.4 : 1,
-          ),
-          boxShadow: _hovered
-              ? [
-                  BoxShadow(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : [],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    final cardContent = InkWell(
+      onTap: widget.onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
               Row(
                 children: [
                   Flexible(
@@ -326,8 +306,42 @@ class _IdeaCardState extends State<IdeaCard> {
             ],
           ),
         ),
+      );
+
+    return MouseRegion(
+      onEnter: (_) => _hovered.value = true,
+      onExit: (_) => _hovered.value = false,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _hovered,
+        child: cardContent,
+        builder: (context, isHovered, child) {
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: theme.cardTheme.color ?? colors.surface,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isHovered
+                    ? colors.primary.withValues(alpha: 0.45)
+                    : colors.outlineVariant.withValues(alpha: 0.4),
+                width: isHovered ? 1.4 : 1,
+              ),
+              boxShadow: isHovered
+                  ? [
+                      BoxShadow(
+                        color: colors.primary.withValues(alpha: 0.12),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ]
+                  : [],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          );
+        },
       ),
-    ),
     );
   }
 }
