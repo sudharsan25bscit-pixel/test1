@@ -139,6 +139,31 @@ class IdeaStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateIdea({
+    required String id,
+    required String title,
+    required String description,
+    required IdeaCategory category,
+    required List<String> tags,
+  }) {
+    final index = _ideas.indexWhere((i) => i.id == id);
+    if (index == -1) return;
+    final idea = _ideas[index];
+    idea.title = title.trim();
+    idea.description = description.trim();
+    idea.category = category;
+    idea.tags = tags.isEmpty ? [category.label] : tags;
+    notifyListeners();
+  }
+
+  void deleteIdea(String id) {
+    final initialLen = _ideas.length;
+    _ideas.removeWhere((i) => i.id == id);
+    if (_ideas.length != initialLen) {
+      notifyListeners();
+    }
+  }
+
   void toggleLike(String id) {
     final index = _ideas.indexWhere((i) => i.id == id);
     if (index == -1) return;

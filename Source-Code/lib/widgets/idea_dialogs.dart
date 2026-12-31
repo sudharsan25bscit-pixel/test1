@@ -7,11 +7,39 @@ Future<void> showCreateIdeaDialog(
   BuildContext context,
   IdeaStore store, {
   String authorName = 'You',
+}) {
+  return _showIdeaFormDialog(
+    context: context,
+    store: store,
+    authorName: authorName,
+  );
+}
+
+Future<void> showEditIdeaDialog(
+  BuildContext context,
+  Idea idea,
+  IdeaStore store,
+) {
+  return _showIdeaFormDialog(
+    context: context,
+    store: store,
+    existingIdea: idea,
+  );
+}
+
+Future<void> _showIdeaFormDialog({
+  required BuildContext context,
+  required IdeaStore store,
+  Idea? existingIdea,
+  String authorName = 'You',
 }) async {
-  final titleController = TextEditingController();
-  final descController = TextEditingController();
-  final tagsController = TextEditingController();
-  IdeaCategory selectedCategory = IdeaCategory.tech;
+  final isEditing = existingIdea != null;
+  final titleController = TextEditingController(text: existingIdea?.title ?? '');
+  final descController =
+      TextEditingController(text: existingIdea?.description ?? '');
+  final tagsController =
+      TextEditingController(text: existingIdea?.tags.join(', ') ?? '');
+  IdeaCategory selectedCategory = existingIdea?.category ?? IdeaCategory.tech;
   final formKey = GlobalKey<FormState>();
 
   await showDialog<void>(
@@ -21,7 +49,8 @@ Future<void> showCreateIdeaDialog(
         builder: (context, setState) {
           final colors = Theme.of(context).colorScheme;
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
             title: Row(
               children: [
                 Container(
@@ -30,10 +59,13 @@ Future<void> showCreateIdeaDialog(
                     color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.lightbulb_rounded, color: colors.primary),
+                  child: Icon(
+                    isEditing ? Icons.edit_rounded : Icons.lightbulb_rounded,
+                    color: colors.primary,
+                  ),
                 ),
                 const SizedBox(width: 12),
-                const Text('Plant a New Idea'),
+                Text(isEditing ? 'Edit Suggestion' : 'Plant a New Idea'),
               ],
             ),
             content: SizedBox(
@@ -51,8 +83,9 @@ Future<void> showCreateIdeaDialog(
                           labelText: 'Idea Title',
                           hintText: 'e.g. Smart Campus Bike Share',
                         ),
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Please enter a title' : null,
+                        validator: (v) => (v == null || v.trim().length < 3)
+                            ? 'Please enter at least 3 characters'
+                            : null,
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
@@ -60,10 +93,11 @@ Future<void> showCreateIdeaDialog(
                         maxLines: 3,
                         decoration: const InputDecoration(
                           labelText: 'Description',
-                          hintText: 'What problem does it solve and how does it work?',
+                          hintText:
+                              'What problem does it solve and how does it work?',
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Please enter a short description'
+                        validator: (v) => (v == null || v.trim().length < 10)
+                            ? 'Please enter at least 10 characters'
                             : null,
                       ),
                       const SizedBox(height: 14),
@@ -83,7 +117,8 @@ Future<void> showCreateIdeaDialog(
                             label: Text(category.label),
                             avatar: Icon(category.icon, size: 16),
                             selected: selected,
-                            onSelected: (_) => setState(() => selectedCategory = category),
+                            onSelected: (_) =>
+                                setState(() => selectedCategory = category),
                           );
                         }).toList(),
                       ),
@@ -113,20 +148,36 @@ Future<void> showCreateIdeaDialog(
                       .map((e) => e.trim())
                       .where((e) => e.isNotEmpty)
                       .toList();
-                  store.addIdea(
-                    title: titleController.text,
-                    description: descController.text,
-                    category: selectedCategory,
-                    tags: tags,
-                    author: authorName,
-                  );
+                  if (isEditing) {
+                    store.updateIdea(
+                      id: existingIdea.id,
+                      title: titleController.text,
+                      description: descController.text,
+                      category: selectedCategory,
+                      tags: tags,
+                    );
+                  } else {
+                    store.addIdea(
+                      title: titleController.text,
+                      description: descController.text,
+                      category: selectedCategory,
+                      tags: tags,
+                      author: authorName,
+                    );
+                  }
                   Navigator.of(dialogContext).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Idea added to IdeaNest!')),
+                    SnackBar(
+                      content: Text(
+                        isEditing
+                            ? 'Suggestion updated!'
+                            : 'Idea added to IdeaNest!',
+                      ),
+                    ),
                   );
                 },
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Publish Idea'),
+                icon: Icon(isEditing ? Icons.save_rounded : Icons.add_rounded),
+                label: Text(isEditing ? 'Save Changes' : 'Publish Idea'),
               ),
             ],
           );
@@ -134,6 +185,57 @@ Future<void> showCreateIdeaDialog(
       );
     },
   );
+}
+
+Future<bool> confirmDeleteIdea(
+  BuildContext context,
+  Idea idea,
+  IdeaStore store,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      final colors = Theme.of(dialogContext).colorScheme;
+      return AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Icon(Icons.delete_outline_rounded, color: colors.error),
+            const SizedBox(width: 10),
+            const Text('Delete Suggestion?'),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to delete "${idea.title}"? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      );
+    },
+  );
+
+  if (confirmed == true) {
+    store.deleteIdea(idea.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Deleted "${idea.title}"')),
+      );
+    }
+    return true;
+  }
+  return false;
 }
 
 void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
@@ -146,35 +248,64 @@ void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
           final theme = Theme.of(context);
           final colors = theme.colorScheme;
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: idea.category.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(idea.category.icon, size: 15, color: idea.category.color),
-                      const SizedBox(width: 6),
-                      Text(
-                        idea.category.label,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: idea.category.color,
-                          fontWeight: FontWeight.w700,
-                        ),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: idea.category.color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                    ],
-                  ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(idea.category.icon,
+                              size: 15, color: idea.category.color),
+                          const SizedBox(width: 6),
+                          Text(
+                            idea.category.label,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: idea.category.color,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'Edit suggestion',
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                        showEditIdeaDialog(context, idea, store);
+                      },
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete suggestion',
+                      onPressed: () async {
+                        final deleted =
+                            await confirmDeleteIdea(dialogContext, idea, store);
+                        if (deleted && dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop();
+                        }
+                      },
+                      icon: Icon(Icons.delete_outline_rounded,
+                          color: colors.error),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
                   idea.title,
-                  style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -196,9 +327,8 @@ void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: idea.tags
-                          .map((t) => Chip(label: Text('#$t')))
-                          .toList(),
+                      children:
+                          idea.tags.map((t) => Chip(label: Text('#$t'))).toList(),
                     ),
                     const SizedBox(height: 16),
                     Row(

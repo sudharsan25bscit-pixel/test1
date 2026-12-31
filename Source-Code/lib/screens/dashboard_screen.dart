@@ -212,6 +212,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             idea,
                             widget.store,
                           ),
+                          onEdit: () => showEditIdeaDialog(
+                            context,
+                            idea,
+                            widget.store,
+                          ),
+                          onDelete: () => confirmDeleteIdea(
+                            context,
+                            idea,
+                            widget.store,
+                          ),
                           onStatusChanged: (status) =>
                               widget.store.updateStatus(idea.id, status),
                         );
@@ -437,11 +447,15 @@ class _SuggestionStatusTile extends StatelessWidget {
   const _SuggestionStatusTile({
     required this.idea,
     required this.onTap,
+    required this.onEdit,
+    required this.onDelete,
     required this.onStatusChanged,
   });
 
   final Idea idea;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
   final ValueChanged<IdeaStatus> onStatusChanged;
 
   @override
@@ -534,6 +548,22 @@ class _SuggestionStatusTile extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Edit suggestion',
+                visualDensity: VisualDensity.compact,
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 19),
+              ),
+              IconButton(
+                tooltip: 'Delete suggestion',
+                visualDensity: VisualDensity.compact,
+                onPressed: onDelete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 19,
+                  color: colors.error,
                 ),
               ),
             ],

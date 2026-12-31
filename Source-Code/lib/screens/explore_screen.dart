@@ -120,6 +120,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           onTap: () => showIdeaDetailDialog(context, idea, widget.store),
                           onLike: () => widget.store.toggleLike(idea.id),
                           onBookmark: () => widget.store.toggleBookmark(idea.id),
+                          onEdit: () => showEditIdeaDialog(context, idea, widget.store),
+                          onDelete: () => confirmDeleteIdea(context, idea, widget.store),
                         );
                       },
                       childCount: filtered.length,

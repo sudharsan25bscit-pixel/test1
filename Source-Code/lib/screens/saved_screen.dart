@@ -115,6 +115,8 @@ class SavedScreen extends StatelessWidget {
                             onTap: () => showIdeaDetailDialog(context, idea, store),
                             onLike: () => store.toggleLike(idea.id),
                             onBookmark: () => store.toggleBookmark(idea.id),
+                            onEdit: () => showEditIdeaDialog(context, idea, store),
+                            onDelete: () => confirmDeleteIdea(context, idea, store),
                           );
                         },
                         childCount: saved.length,

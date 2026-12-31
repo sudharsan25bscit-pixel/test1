@@ -43,10 +43,10 @@ class Idea {
   });
 
   final String id;
-  final String title;
-  final String description;
-  final IdeaCategory category;
-  final List<String> tags;
+  String title;
+  String description;
+  IdeaCategory category;
+  List<String> tags;
   final String author;
   final DateTime createdAt;
   IdeaStatus status;

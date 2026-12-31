@@ -9,12 +9,16 @@ class IdeaCard extends StatelessWidget {
     required this.onTap,
     required this.onLike,
     required this.onBookmark,
+    this.onEdit,
+    this.onDelete,
   });
 
   final Idea idea;
   final VoidCallback onTap;
   final VoidCallback onLike;
   final VoidCallback onBookmark;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +68,62 @@ class IdeaCard extends StatelessWidget {
                       idea.isBookmarked
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_border_rounded,
-                      color: idea.isBookmarked ? colors.primary : colors.onSurfaceVariant,
+                      color: idea.isBookmarked
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
                     ),
                   ),
+                  if (onEdit != null || onDelete != null)
+                    PopupMenuButton<String>(
+                      tooltip: 'Manage idea',
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      onSelected: (value) {
+                        if (value == 'view') onTap();
+                        if (value == 'edit') onEdit?.call();
+                        if (value == 'delete') onDelete?.call();
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'view',
+                          child: Row(
+                            children: [
+                              Icon(Icons.visibility_outlined, size: 18),
+                              SizedBox(width: 8),
+                              Text('View'),
+                            ],
+                          ),
+                        ),
+                        if (onEdit != null)
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit_outlined, size: 18),
+                                SizedBox(width: 8),
+                                Text('Edit'),
+                              ],
+                            ),
+                          ),
+                        if (onDelete != null)
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.delete_outline_rounded,
+                                    size: 18, color: colors.error),
+                                const SizedBox(width: 8),
+                                Text('Delete',
+                                    style: TextStyle(color: colors.error)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                 ],
               ),
               const SizedBox(height: 10),

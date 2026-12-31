@@ -205,5 +205,57 @@ void main() {
       expect(find.text('7'), findsOneWidget);
       expect(find.text('3'), findsWidgets);
     });
+
+    testWidgets('View, edit, and delete a submitted suggestion from Dashboard',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Manager User',
+        email: 'manager@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.dashboard_outlined));
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+
+      // View details of first suggestion
+      await tester.tap(find.text('Solar-Powered Micro Study Pods').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Close'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      // Edit first suggestion
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Suggestion'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Idea Title'),
+        'Solar Study Pods v2',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Changes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Solar Study Pods v2'), findsOneWidget);
+
+      // Delete the edited suggestion
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete Suggestion?'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Solar Study Pods v2'), findsNothing);
+      expect(find.text('5'), findsOneWidget);
+    });
   });
 }

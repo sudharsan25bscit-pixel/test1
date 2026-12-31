@@ -370,13 +370,15 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
                             const SizedBox(height: 6),
                             Row(
                               children: [
-                                Text(
-                                  '${idea.category.label} • ${idea.author}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
+                                Expanded(
+                                  child: Text(
+                                    '${idea.category.label} • ${idea.author}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
-                                const Spacer(),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -393,6 +395,30 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
                                       color: idea.status.color,
                                       fontWeight: FontWeight.w700,
                                     ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Edit suggestion',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => showEditIdeaDialog(
+                                    context,
+                                    idea,
+                                    widget.store,
+                                  ),
+                                  icon: const Icon(Icons.edit_outlined, size: 17),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete suggestion',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => confirmDeleteIdea(
+                                    context,
+                                    idea,
+                                    widget.store,
+                                  ),
+                                  icon: Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 17,
+                                    color: colors.error,
                                   ),
                                 ),
                               ],
