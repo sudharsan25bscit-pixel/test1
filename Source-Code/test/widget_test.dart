@@ -149,7 +149,7 @@ void main() {
       await tester.pumpWidget(IdeaNestApp(authService: auth));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Dashboard'));
+      await tester.tap(find.byIcon(Icons.dashboard_outlined));
       await tester.pumpAndSettle();
 
       expect(find.text('Total Suggestions'), findsOneWidget);
@@ -160,6 +160,50 @@ void main() {
       expect(find.text('3'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('Digital Suggestion Box submits idea with title, description, and category',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Community User',
+        email: 'community@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.move_to_inbox_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Digital Suggestion Box'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Suggestion Title'),
+        'Campus Bike Repair Station',
+      );
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Eco'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Description'),
+        'Install self-service bike pump and wrench stations near every building.',
+      );
+
+      final submitBtn = find.widgetWithText(FilledButton, 'Submit Suggestion');
+      await tester.ensureVisible(submitBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Campus Bike Repair Station'), findsWidgets);
+
+      await tester.tap(find.byIcon(Icons.dashboard_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('3'), findsWidgets);
     });
   });
 }

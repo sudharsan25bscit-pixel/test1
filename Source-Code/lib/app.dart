@@ -6,6 +6,7 @@ import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
+import 'screens/suggestion_box_screen.dart';
 import 'services/auth_service.dart';
 import 'services/idea_store.dart';
 import 'theme/app_theme.dart';
@@ -83,8 +84,13 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
               store: _store,
               isDarkMode: isDark,
               onToggleTheme: _toggleTheme,
-              onNavigateExplore: () => setState(() => _selectedIndex = 2),
+              onNavigateExplore: () => setState(() => _selectedIndex = 3),
               userName: userName,
+            ),
+            SuggestionBoxScreen(
+              store: _store,
+              authorName: userName,
+              onViewDashboard: () => setState(() => _selectedIndex = 2),
             ),
             DashboardScreen(
               store: _store,
@@ -151,6 +157,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                               label: Text('Home'),
                             ),
                             NavigationRailDestination(
+                              icon: Icon(Icons.move_to_inbox_outlined),
+                              selectedIcon: Icon(Icons.move_to_inbox_rounded),
+                              label: Text('Suggest'),
+                            ),
+                            NavigationRailDestination(
                               icon: Icon(Icons.dashboard_outlined),
                               selectedIcon: Icon(Icons.dashboard_rounded),
                               label: Text('Dashboard'),
@@ -201,6 +212,8 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                     ? null
                     : NavigationBar(
                         selectedIndex: _selectedIndex,
+                        labelBehavior:
+                            NavigationDestinationLabelBehavior.onlyShowSelected,
                         onDestinationSelected: (index) =>
                             setState(() => _selectedIndex = index),
                         destinations: const [
@@ -208,6 +221,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             icon: Icon(Icons.home_outlined),
                             selectedIcon: Icon(Icons.home_rounded),
                             label: 'Home',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.move_to_inbox_outlined),
+                            selectedIcon: Icon(Icons.move_to_inbox_rounded),
+                            label: 'Suggest',
                           ),
                           NavigationDestination(
                             icon: Icon(Icons.dashboard_outlined),
