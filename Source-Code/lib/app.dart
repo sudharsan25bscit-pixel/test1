@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/admin_panel_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
@@ -98,6 +99,10 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
             ),
             ExploreScreen(store: _store),
             SavedScreen(store: _store),
+            AdminPanelScreen(
+              store: _store,
+              authService: _authService,
+            ),
             ProfileScreen(
               store: _store,
               authService: _authService,
@@ -177,6 +182,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                               label: Text('Saved'),
                             ),
                             NavigationRailDestination(
+                              icon: Icon(Icons.admin_panel_settings_outlined),
+                              selectedIcon: Icon(Icons.admin_panel_settings_rounded),
+                              label: Text('Admin'),
+                            ),
+                            NavigationRailDestination(
                               icon: Icon(Icons.person_outline_rounded),
                               selectedIcon: Icon(Icons.person_rounded),
                               label: Text('Workspace'),
@@ -241,6 +251,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             icon: Icon(Icons.bookmark_border_rounded),
                             selectedIcon: Icon(Icons.bookmark_rounded),
                             label: 'Saved',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.admin_panel_settings_outlined),
+                            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
+                            label: 'Admin',
                           ),
                           NavigationDestination(
                             icon: Icon(Icons.person_outline_rounded),

@@ -299,5 +299,63 @@ void main() {
       expect(find.text('Solar Study Pods v2'), findsNothing);
       expect(find.text('5'), findsOneWidget);
     });
+
+    testWidgets('Admin Panel reviews/approves suggestions and manages users',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Member One',
+        email: 'member1@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      final memberId = auth.currentUser!.id;
+      await auth.logout();
+
+      await auth.register(
+        name: 'Admin Lead',
+        email: 'admin@ideanest.app',
+        password: 'StrongPass1!',
+        role: UserRole.admin,
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.admin_panel_settings_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Admin Panel'), findsOneWidget);
+      expect(find.text('Review Suggestions'), findsOneWidget);
+      expect(find.text('Manage Users'), findsOneWidget);
+
+      // Filter to Pending and approve FocusFlow
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Pending (1)'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Approve').first);
+      await tester.pumpAndSettle();
+      expect(find.text('No suggestions match your filter.'), findsOneWidget);
+
+      // Switch to Manage Users and suspend Member One
+      await tester.tap(find.text('Manage Users'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Member One'), findsOneWidget);
+      expect(find.text('Admin Lead'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Suspend').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Suspended'), findsWidgets);
+
+      // Suspended user should be blocked from logging in
+      await auth.logout();
+      final blocked = await auth.login(
+        email: 'member1@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      expect(blocked.success, isFalse);
+      expect(memberId, isNotEmpty);
+    });
   });
 }

@@ -5,6 +5,15 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum UserRole {
+  member('Member'),
+  admin('Admin');
+
+  const UserRole(this.label);
+
+  final String label;
+}
+
 class UserAccount {
   UserAccount({
     required this.id,
@@ -13,6 +22,8 @@ class UserAccount {
     required this.salt,
     required this.passwordHash,
     required this.createdAt,
+    this.role = UserRole.member,
+    this.isActive = true,
   });
 
   final String id;
@@ -21,6 +32,8 @@ class UserAccount {
   final String salt;
   final String passwordHash;
   final DateTime createdAt;
+  UserRole role;
+  bool isActive;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -29,9 +42,12 @@ class UserAccount {
         'salt': salt,
         'passwordHash': passwordHash,
         'createdAt': createdAt.toIso8601String(),
+        'role': role.name,
+        'isActive': isActive,
       };
 
   factory UserAccount.fromJson(Map<String, dynamic> json) {
+    final roleName = json['role'] as String?;
     return UserAccount(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -39,6 +55,11 @@ class UserAccount {
       salt: json['salt'] as String,
       passwordHash: json['passwordHash'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
+      role: UserRole.values.firstWhere(
+        (r) => r.name == roleName,
+        orElse: () => UserRole.member,
+      ),
+      isActive: (json['isActive'] as bool?) ?? true,
     );
   }
 }
@@ -93,6 +114,7 @@ class AuthService extends ChangeNotifier {
   UserAccount? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
   bool get isInitialized => _initialized;
+  List<UserAccount> get allUsers => List.unmodifiable(_usersByEmail.values);
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -108,7 +130,10 @@ class AuthService extends ChangeNotifier {
       }
       final sessionEmail = prefs.getString(_sessionKey);
       if (sessionEmail != null && _usersByEmail.containsKey(sessionEmail)) {
-        _currentUser = _usersByEmail[sessionEmail];
+        final candidate = _usersByEmail[sessionEmail];
+        if (candidate != null && candidate.isActive) {
+          _currentUser = candidate;
+        }
       }
     } catch (_) {
       // Fallback to in-memory state if SharedPreferences is unavailable.
@@ -201,6 +226,7 @@ class AuthService extends ChangeNotifier {
     required String name,
     required String email,
     required String password,
+    UserRole role = UserRole.member,
   }) async {
     final nameError = validateName(name);
     if (nameError != null) {
@@ -235,6 +261,8 @@ class AuthService extends ChangeNotifier {
       salt: salt,
       passwordHash: hash,
       createdAt: DateTime.now(),
+      role: _usersByEmail.isEmpty ? UserRole.admin : role,
+      isActive: true,
     );
 
     _usersByEmail[normalizedEmail] = account;
@@ -279,6 +307,13 @@ class AuthService extends ChangeNotifier {
       );
     }
 
+    if (!account.isActive) {
+      return const AuthResult(
+        success: false,
+        errorMessage: 'This account has been suspended by an administrator.',
+      );
+    }
+
     final candidateHash = _hashPassword(password, account.salt);
     if (!_constantTimeEquals(candidateHash, account.passwordHash)) {
       _recordFailedAttempt(normalizedEmail);
@@ -303,6 +338,35 @@ class AuthService extends ChangeNotifier {
     await _persist();
     notifyListeners();
     return const AuthResult(success: true);
+  }
+
+  Future<void> updateUserRole(String userId, UserRole role) async {
+    for (final user in _usersByEmail.values) {
+      if (user.id == userId) {
+        user.role = role;
+        await _persist();
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  Future<void> toggleUserActive(String userId) async {
+    for (final user in _usersByEmail.values) {
+      if (user.id == userId && user.id != _currentUser?.id) {
+        user.isActive = !user.isActive;
+        await _persist();
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  Future<void> deleteUser(String userId) async {
+    if (userId == _currentUser?.id) return;
+    _usersByEmail.removeWhere((_, user) => user.id == userId);
+    await _persist();
+    notifyListeners();
   }
 
   Future<void> logout() async {
@@ -345,7 +409,6 @@ class AuthService extends ChangeNotifier {
 
   static String _hashPassword(String password, String salt) {
     var digest = _sha256Hex('$salt:$password');
-    // Key stretching (5,000 rounds) to slow brute-force attempts.
     for (var i = 0; i < 5000; i++) {
       digest = _sha256Hex('$salt:$digest');
     }
@@ -369,7 +432,6 @@ class AuthService extends ChangeNotifier {
     return buffer.toString();
   }
 
-  // Pure-Dart SHA-256 implementation (FIPS 180-4) for zero-dependency offline hashing.
   static String _sha256Hex(String input) {
     final data = utf8.encode(input);
     final bitLen = data.length * 8;
@@ -406,7 +468,8 @@ class AuthService extends ChangeNotifier {
     var h7 = 0x5be0cd19;
 
     final w = Uint32List(64);
-    int rotr(int x, int n) => ((x & 0xFFFFFFFF) >> n) | ((x << (32 - n)) & 0xFFFFFFFF);
+    int rotr(int x, int n) =>
+        ((x & 0xFFFFFFFF) >> n) | ((x << (32 - n)) & 0xFFFFFFFF);
 
     for (var offset = 0; offset < paddedLength; offset += 64) {
       for (var i = 0; i < 16; i++) {
