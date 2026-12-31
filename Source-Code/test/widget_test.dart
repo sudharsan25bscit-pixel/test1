@@ -532,5 +532,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mark all read'), findsNothing);
     });
+
+    testWidgets('Announcements page displays community updates and lets admin publish',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Community Admin',
+        email: 'commadmin@ideanest.app',
+        password: 'StrongPass1!',
+        role: UserRole.admin,
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.campaign_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Announcements'), findsOneWidget);
+      expect(find.text('Spring Community Innovation Showcase'), findsOneWidget);
+      expect(find.text('New Announcement'), findsOneWidget);
+
+      await tester.tap(find.text('New Announcement'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Announcement Title'),
+        'Hackathon Kickoff Meetup',
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(ChoiceChip, 'Event'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Message'),
+        'Join us in the main auditorium for team formation and brainstorming.',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Event Date & Time (optional)'),
+        'Saturday • 10:00 AM',
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Publish'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hackathon Kickoff Meetup'), findsOneWidget);
+      expect(find.text('Saturday • 10:00 AM'), findsOneWidget);
+    });
   });
 }

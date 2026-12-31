@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/admin_panel_screen.dart';
+import 'screens/announcements_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
@@ -8,6 +9,7 @@ import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/suggestion_box_screen.dart';
+import 'services/announcement_store.dart';
 import 'services/auth_service.dart';
 import 'services/idea_store.dart';
 import 'services/notification_store.dart';
@@ -27,6 +29,8 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
   final NotificationStore _notificationStore = NotificationStore();
   late final IdeaStore _store =
       IdeaStore(notificationStore: _notificationStore);
+  late final AnnouncementStore _announcementStore =
+      AnnouncementStore(notificationStore: _notificationStore);
   late final AuthService _authService;
   late final bool _ownsAuthService;
   ThemeMode _themeMode = ThemeMode.light;
@@ -50,6 +54,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
   @override
   void dispose() {
     _store.dispose();
+    _announcementStore.dispose();
     _notificationStore.dispose();
     if (_ownsAuthService) {
       _authService.dispose();
@@ -104,6 +109,10 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
             ),
             ExploreScreen(store: _store),
             SavedScreen(store: _store),
+            AnnouncementsScreen(
+              store: _announcementStore,
+              authService: _authService,
+            ),
             AdminPanelScreen(
               store: _store,
               authService: _authService,
@@ -187,6 +196,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                               label: Text('Saved'),
                             ),
                             NavigationRailDestination(
+                              icon: Icon(Icons.campaign_outlined),
+                              selectedIcon: Icon(Icons.campaign_rounded),
+                              label: Text('Updates'),
+                            ),
+                            NavigationRailDestination(
                               icon: Icon(Icons.admin_panel_settings_outlined),
                               selectedIcon: Icon(Icons.admin_panel_settings_rounded),
                               label: Text('Admin'),
@@ -256,6 +270,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             icon: Icon(Icons.bookmark_border_rounded),
                             selectedIcon: Icon(Icons.bookmark_rounded),
                             label: 'Saved',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.campaign_outlined),
+                            selectedIcon: Icon(Icons.campaign_rounded),
+                            label: 'Updates',
                           ),
                           NavigationDestination(
                             icon: Icon(Icons.admin_panel_settings_outlined),
