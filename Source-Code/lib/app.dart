@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/auth_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
+import 'services/auth_service.dart';
 import 'services/idea_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/idea_dialogs.dart';
 
 class IdeaNestApp extends StatefulWidget {
-  const IdeaNestApp({super.key});
+  const IdeaNestApp({super.key, this.authService});
+
+  final AuthService? authService;
 
   @override
   State<IdeaNestApp> createState() => _IdeaNestAppState();
@@ -17,8 +21,18 @@ class IdeaNestApp extends StatefulWidget {
 
 class _IdeaNestAppState extends State<IdeaNestApp> {
   final IdeaStore _store = IdeaStore();
+  late final AuthService _authService;
+  late final bool _ownsAuthService;
   ThemeMode _themeMode = ThemeMode.light;
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsAuthService = widget.authService == null;
+    _authService = widget.authService ?? AuthService();
+    _authService.initialize();
+  }
 
   void _toggleTheme() {
     setState(() {
@@ -30,6 +44,9 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
   @override
   void dispose() {
     _store.dispose();
+    if (_ownsAuthService) {
+      _authService.dispose();
+    }
     super.dispose();
   }
 
@@ -41,20 +58,38 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
-      home: Builder(
-        builder: (context) {
+      home: ListenableBuilder(
+        listenable: _authService,
+        builder: (context, _) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
+          if (!_authService.isInitialized) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          if (!_authService.isAuthenticated) {
+            return AuthScreen(
+              authService: _authService,
+              isDarkMode: isDark,
+              onToggleTheme: _toggleTheme,
+            );
+          }
+
+          final userName = _authService.currentUser?.name ?? 'Creator';
           final destinations = <Widget>[
             HomeScreen(
               store: _store,
               isDarkMode: isDark,
               onToggleTheme: _toggleTheme,
               onNavigateExplore: () => setState(() => _selectedIndex = 1),
+              userName: userName,
             ),
             ExploreScreen(store: _store),
             SavedScreen(store: _store),
             ProfileScreen(
               store: _store,
+              authService: _authService,
               themeMode: _themeMode,
               onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
             ),
@@ -82,16 +117,22 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                               children: [
                                 if (extendedRail)
                                   FilledButton.icon(
-                                    onPressed: () =>
-                                        showCreateIdeaDialog(context, _store),
+                                    onPressed: () => showCreateIdeaDialog(
+                                      context,
+                                      _store,
+                                      authorName: userName,
+                                    ),
                                     icon: const Icon(Icons.add_rounded),
                                     label: const Text('New Idea'),
                                   )
                                 else
                                   FloatingActionButton.small(
                                     elevation: 0,
-                                    onPressed: () =>
-                                        showCreateIdeaDialog(context, _store),
+                                    onPressed: () => showCreateIdeaDialog(
+                                      context,
+                                      _store,
+                                      authorName: userName,
+                                    ),
                                     tooltip: 'New Idea',
                                     child: const Icon(Icons.add_rounded),
                                   ),
@@ -138,7 +179,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                 floatingActionButton: useRail
                     ? null
                     : FloatingActionButton.extended(
-                        onPressed: () => showCreateIdeaDialog(context, _store),
+                        onPressed: () => showCreateIdeaDialog(
+                          context,
+                          _store,
+                          authorName: userName,
+                        ),
                         icon: const Icon(Icons.add_rounded),
                         label: const Text('New Idea'),
                       ),

@@ -1,33 +1,139 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/services/auth_service.dart';
 
 void main() {
-  testWidgets('IdeaNest renders homepage and navigation destinations',
-      (tester) async {
-    await tester.pumpWidget(const IdeaNestApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('IdeaNest'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Saved'), findsWidgets);
-    expect(find.text('Workspace'), findsOneWidget);
-    expect(find.text('New Idea'), findsWidgets);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Category filter updates visible ideas', (tester) async {
-    await tester.pumpWidget(const IdeaNestApp());
-    await tester.pumpAndSettle();
+  group('AuthService validation & authentication', () {
+    test('validates email addresses strictly', () {
+      expect(AuthService.validateEmail(''), isNotNull);
+      expect(AuthService.validateEmail('invalid-email'), isNotNull);
+      expect(AuthService.validateEmail('user@domain'), isNotNull);
+      expect(AuthService.validateEmail('user@example.com'), isNull);
+    });
 
-    await tester.tap(find.text('Design').first);
-    await tester.pumpAndSettle();
+    test('enforces strong password requirements', () {
+      expect(AuthService.validatePasswordForRegistration('short'), isNotNull);
+      expect(AuthService.validatePasswordForRegistration('alllowercase1!'), isNotNull);
+      expect(AuthService.validatePasswordForRegistration('ALLUPPERCASE1!'), isNotNull);
+      expect(AuthService.validatePasswordForRegistration('NoDigitsHere!'), isNotNull);
+      expect(AuthService.validatePasswordForRegistration('NoSpecial123'), isNotNull);
+      expect(AuthService.validatePasswordForRegistration('StrongPass1!'), isNull);
+    });
 
-    expect(find.text('Design Ideas'), findsOneWidget);
+    test('registers, verifies salted hash on login, and logs out', () async {
+      final auth = AuthService();
+      await auth.initialize();
 
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
-    await tester.pumpAndSettle();
-    expect(find.text('Gesture-Driven 3D UI Wireframer'), findsOneWidget);
+      final reg = await auth.register(
+        name: 'Alex Morgan',
+        email: 'alex@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      expect(reg.success, isTrue);
+      expect(auth.isAuthenticated, isTrue);
+      expect(auth.currentUser?.email, 'alex@ideanest.app');
+
+      // Duplicate registration should fail
+      final dup = await auth.register(
+        name: 'Alex Two',
+        email: 'alex@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      expect(dup.success, isFalse);
+
+      await auth.logout();
+      expect(auth.isAuthenticated, isFalse);
+
+      // Wrong password should fail
+      final badLogin = await auth.login(
+        email: 'alex@ideanest.app',
+        password: 'WrongPassword1!',
+      );
+      expect(badLogin.success, isFalse);
+
+      // Correct password should succeed
+      final goodLogin = await auth.login(
+        email: 'alex@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      expect(goodLogin.success, isTrue);
+      expect(auth.isAuthenticated, isTrue);
+    });
+  });
+
+  group('IdeaNest UI & Auth Flow', () {
+    testWidgets('shows AuthScreen first and navigates to IdeaNest after registration',
+        (tester) async {
+      await tester.pumpWidget(const IdeaNestApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Sign In'), findsWidgets);
+
+      // Switch to Register mode
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Create your account'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name'),
+        'Sudharsan S',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email Address'),
+        'sudharsan@ideanest.app',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'IdeaNest#2026',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Confirm Password'),
+        'IdeaNest#2026',
+      );
+
+      final createAccountBtn = find.widgetWithText(FilledButton, 'Create Account');
+      await tester.ensureVisible(createAccountBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(createAccountBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('IdeaNest'), findsOneWidget);
+      expect(find.text('Welcome, Sudharsan S'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Explore'), findsOneWidget);
+      expect(find.text('Saved'), findsWidgets);
+      expect(find.text('Workspace'), findsOneWidget);
+    });
+
+    testWidgets('category filter updates visible ideas when authenticated',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Test Creator',
+        email: 'creator@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Design').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Design Ideas'), findsOneWidget);
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.text('Gesture-Driven 3D UI Wireframer'), findsOneWidget);
+    });
   });
 }

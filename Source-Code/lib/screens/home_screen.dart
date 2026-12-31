@@ -12,12 +12,14 @@ class HomeScreen extends StatelessWidget {
     required this.isDarkMode,
     required this.onToggleTheme,
     required this.onNavigateExplore,
+    this.userName = 'Creator',
   });
 
   final IdeaStore store;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final VoidCallback onNavigateExplore;
+  final String userName;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +177,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                'Where bright sparks find a home',
+                'Welcome, $userName',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -264,7 +266,11 @@ class HomeScreen extends StatelessWidget {
             runSpacing: 10,
             children: [
               FilledButton.icon(
-                onPressed: () => showCreateIdeaDialog(context, store),
+                onPressed: () => showCreateIdeaDialog(
+                  context,
+                  store,
+                  authorName: userName,
+                ),
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: colors.primary,

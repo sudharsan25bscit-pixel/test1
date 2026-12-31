@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../models/idea.dart';
 import '../services/idea_store.dart';
 
-Future<void> showCreateIdeaDialog(BuildContext context, IdeaStore store) async {
+Future<void> showCreateIdeaDialog(
+  BuildContext context,
+  IdeaStore store, {
+  String authorName = 'You',
+}) async {
   final titleController = TextEditingController();
   final descController = TextEditingController();
   final tagsController = TextEditingController();
@@ -114,6 +118,7 @@ Future<void> showCreateIdeaDialog(BuildContext context, IdeaStore store) async {
                     description: descController.text,
                     category: selectedCategory,
                     tags: tags,
+                    author: authorName,
                   );
                   Navigator.of(dialogContext).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
