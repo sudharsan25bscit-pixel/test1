@@ -629,5 +629,56 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('User Profile page edits personal details, avatar, and account settings',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Profile User',
+        email: 'profile@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profile & Settings'), findsOneWidget);
+      expect(find.text('Profile User'), findsOneWidget);
+
+      // Edit personal details
+      await tester.tap(find.text('Edit Profile'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name'),
+        'Profile Updated',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Bio'),
+        'Building community-driven apps.',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Profile'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profile Updated'), findsOneWidget);
+      expect(find.text('Building community-driven apps.'), findsOneWidget);
+
+      // Customize profile picture
+      await tester.tap(find.byIcon(Icons.camera_alt_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Customize Profile Picture'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+      await tester.pumpAndSettle();
+
+      // Toggle account setting
+      expect(auth.currentUser?.emailNotifications, isTrue);
+      await tester.tap(find.text('Email Notifications'));
+      await tester.pumpAndSettle();
+      expect(auth.currentUser?.emailNotifications, isFalse);
+    });
   });
 }

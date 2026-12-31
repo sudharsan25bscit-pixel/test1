@@ -24,16 +24,30 @@ class UserAccount {
     required this.createdAt,
     this.role = UserRole.member,
     this.isActive = true,
+    this.bio = '',
+    this.headline = 'Community Member',
+    this.location = '',
+    this.avatarColorIndex = 0,
+    this.avatarIconIndex = 0,
+    this.emailNotifications = true,
+    this.publicProfile = true,
   });
 
   final String id;
   String name;
   final String email;
   final String salt;
-  final String passwordHash;
+  String passwordHash;
   final DateTime createdAt;
   UserRole role;
   bool isActive;
+  String bio;
+  String headline;
+  String location;
+  int avatarColorIndex;
+  int avatarIconIndex;
+  bool emailNotifications;
+  bool publicProfile;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -44,6 +58,13 @@ class UserAccount {
         'createdAt': createdAt.toIso8601String(),
         'role': role.name,
         'isActive': isActive,
+        'bio': bio,
+        'headline': headline,
+        'location': location,
+        'avatarColorIndex': avatarColorIndex,
+        'avatarIconIndex': avatarIconIndex,
+        'emailNotifications': emailNotifications,
+        'publicProfile': publicProfile,
       };
 
   factory UserAccount.fromJson(Map<String, dynamic> json) {
@@ -60,6 +81,13 @@ class UserAccount {
         orElse: () => UserRole.member,
       ),
       isActive: (json['isActive'] as bool?) ?? true,
+      bio: (json['bio'] as String?) ?? '',
+      headline: (json['headline'] as String?) ?? 'Community Member',
+      location: (json['location'] as String?) ?? '',
+      avatarColorIndex: (json['avatarColorIndex'] as int?) ?? 0,
+      avatarIconIndex: (json['avatarIconIndex'] as int?) ?? 0,
+      emailNotifications: (json['emailNotifications'] as bool?) ?? true,
+      publicProfile: (json['publicProfile'] as bool?) ?? true,
     );
   }
 }
@@ -367,6 +395,72 @@ class AuthService extends ChangeNotifier {
     _usersByEmail.removeWhere((_, user) => user.id == userId);
     await _persist();
     notifyListeners();
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    String? headline,
+    String? location,
+    String? bio,
+    int? avatarColorIndex,
+    int? avatarIconIndex,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return;
+    if (name.trim().length >= 2) {
+      user.name = name.trim();
+    }
+    if (headline != null) user.headline = headline.trim();
+    if (location != null) user.location = location.trim();
+    if (bio != null) user.bio = bio.trim();
+    if (avatarColorIndex != null) user.avatarColorIndex = avatarColorIndex;
+    if (avatarIconIndex != null) user.avatarIconIndex = avatarIconIndex;
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> updateAccountSettings({
+    bool? emailNotifications,
+    bool? publicProfile,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return;
+    if (emailNotifications != null) {
+      user.emailNotifications = emailNotifications;
+    }
+    if (publicProfile != null) {
+      user.publicProfile = publicProfile;
+    }
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<AuthResult> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _currentUser;
+    if (user == null) {
+      return const AuthResult(
+        success: false,
+        errorMessage: 'No active session.',
+      );
+    }
+    final currentHash = _hashPassword(currentPassword, user.salt);
+    if (!_constantTimeEquals(currentHash, user.passwordHash)) {
+      return const AuthResult(
+        success: false,
+        errorMessage: 'Current password is incorrect.',
+      );
+    }
+    final strengthError = validatePasswordForRegistration(newPassword);
+    if (strengthError != null) {
+      return AuthResult(success: false, errorMessage: strengthError);
+    }
+    user.passwordHash = _hashPassword(newPassword, user.salt);
+    await _persist();
+    notifyListeners();
+    return const AuthResult(success: true);
   }
 
   Future<void> logout() async {
