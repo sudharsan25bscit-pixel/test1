@@ -584,5 +584,50 @@ void main() {
       expect(find.text('Hackathon Kickoff Meetup'), findsOneWidget);
       expect(find.text('Saturday • 10:00 AM'), findsOneWidget);
     });
+
+    testWidgets('Comments & feedback section lets community members discuss suggestions',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Commenter User',
+        email: 'commenter@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+
+      // Open Solar-Powered Micro Study Pods detail dialog
+      await tester.tap(find.text('Solar-Powered Micro Study Pods').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Comments & Feedback (1)'), findsOneWidget);
+      expect(
+        find.text('Love the solar charging idea—would be great near the library!'),
+        findsOneWidget,
+      );
+
+      final commentField =
+          find.widgetWithText(TextField, 'Add a comment or feedback...');
+      await tester.ensureVisible(commentField);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        commentField,
+        'We can also add USB-C fast charging ports!',
+      );
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Comments & Feedback (2)'), findsOneWidget);
+      expect(
+        find.text('We can also add USB-C fast charging ports!'),
+        findsOneWidget,
+      );
+    });
   });
 }

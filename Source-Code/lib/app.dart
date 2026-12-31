@@ -89,6 +89,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
           }
 
           final userName = _authService.currentUser?.name ?? 'Creator';
+          _store.activeUserName = userName;
           final destinations = <Widget>[
             HomeScreen(
               store: _store,

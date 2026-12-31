@@ -7,6 +7,7 @@ class IdeaStore extends ChangeNotifier {
   IdeaStore({this.notificationStore});
 
   final NotificationStore? notificationStore;
+  String activeUserName = 'Community Member';
   final List<Idea> _ideas = [
     Idea(
       id: '1',
@@ -20,6 +21,14 @@ class IdeaStore extends ChangeNotifier {
       status: IdeaStatus.approved,
       likes: 42,
       isBookmarked: true,
+      comments: [
+        IdeaComment(
+          id: 'c1',
+          author: 'Maya K.',
+          message: 'Love the solar charging idea—would be great near the library!',
+          createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+        ),
+      ],
     ),
     Idea(
       id: '2',
@@ -242,6 +251,34 @@ class IdeaStore extends ChangeNotifier {
       idea.upvotedBy.remove(userId);
       idea.likes = (idea.likes - 1).clamp(0, 1 << 30);
     }
+    notifyListeners();
+  }
+
+  void addComment({
+    required String ideaId,
+    required String message,
+    String? author,
+  }) {
+    final trimmed = message.trim();
+    if (trimmed.isEmpty) return;
+    final index = _ideas.indexWhere((i) => i.id == ideaId);
+    if (index == -1) return;
+    final idea = _ideas[index];
+    final commenter = author ?? activeUserName;
+    idea.comments.add(
+      IdeaComment(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        author: commenter,
+        message: trimmed,
+        createdAt: DateTime.now(),
+      ),
+    );
+    notificationStore?.addNotification(
+      title: 'New Comment',
+      message: '$commenter commented on "${idea.title}".',
+      type: NotificationType.update,
+      ideaId: idea.id,
+    );
     notifyListeners();
   }
 

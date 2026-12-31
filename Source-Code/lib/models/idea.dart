@@ -69,6 +69,20 @@ class StatusEvent {
   final String? note;
 }
 
+class IdeaComment {
+  IdeaComment({
+    required this.id,
+    required this.author,
+    required this.message,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String author;
+  final String message;
+  final DateTime createdAt;
+}
+
 class Idea {
   Idea({
     required this.id,
@@ -84,7 +98,9 @@ class Idea {
     this.isBookmarked = false,
     Set<String>? upvotedBy,
     List<StatusEvent>? statusHistory,
+    List<IdeaComment>? comments,
   })  : upvotedBy = upvotedBy ?? {},
+        comments = comments ?? [],
         statusHistory = statusHistory ??
             [
               StatusEvent(
@@ -107,6 +123,7 @@ class Idea {
   bool isBookmarked;
   final Set<String> upvotedBy;
   final List<StatusEvent> statusHistory;
+  final List<IdeaComment> comments;
 
   bool hasUpvoted(String userId) => upvotedBy.contains(userId) || isLiked;
 }

@@ -240,6 +240,8 @@ Future<bool> confirmDeleteIdea(
 }
 
 void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
+  final commentController = TextEditingController();
+
   showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -392,6 +394,84 @@ void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
                         ),
                       );
                     }),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      color: colors.outlineVariant.withValues(alpha: 0.45),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Comments & Feedback (${idea.comments.length})',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (idea.comments.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          'No comments yet. Share your feedback below!',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      ...idea.comments.map((comment) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerHighest
+                                .withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                comment.author,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                comment.message,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: commentController,
+                            decoration: const InputDecoration(
+                              hintText: 'Add a comment or feedback...',
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          tooltip: 'Post comment',
+                          onPressed: () {
+                            if (commentController.text.trim().isEmpty) return;
+                            store.addComment(
+                              ideaId: idea.id,
+                              message: commentController.text,
+                            );
+                            commentController.clear();
+                          },
+                          icon: const Icon(Icons.send_rounded, size: 18),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
