@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 enum IdeaCategory {
   all('All', Icons.auto_awesome_rounded, Color(0xFF4F46E5)),
-  tech('Tech', Icons.memory_rounded, Color(0xFF0EA5E9)),
+  education('Education', Icons.school_rounded, Color(0xFF8B5CF6)),
+  environment('Environment', Icons.eco_rounded, Color(0xFF10B981)),
+  technology('Technology', Icons.memory_rounded, Color(0xFF0EA5E9)),
+  communityDevelopment(
+      'Community Development', Icons.groups_rounded, Color(0xFFF97316)),
   design('Design', Icons.palette_rounded, Color(0xFFEC4899)),
-  sustainability('Eco', Icons.eco_rounded, Color(0xFF10B981)),
-  productivity('Productivity', Icons.bolt_rounded, Color(0xFFF59E0B)),
-  education('Education', Icons.school_rounded, Color(0xFF8B5CF6));
+  productivity('Productivity', Icons.bolt_rounded, Color(0xFFF59E0B));
 
   const IdeaCategory(this.label, this.icon, this.color);
 

@@ -26,7 +26,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
   final _descriptionController = TextEditingController();
   final _tagsController = TextEditingController();
 
-  IdeaCategory _selectedCategory = IdeaCategory.tech;
+  IdeaCategory _selectedCategory = IdeaCategory.technology;
 
   @override
   void dispose() {
@@ -57,7 +57,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
     _titleController.clear();
     _descriptionController.clear();
     _tagsController.clear();
-    setState(() => _selectedCategory = IdeaCategory.tech);
+    setState(() => _selectedCategory = IdeaCategory.technology);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

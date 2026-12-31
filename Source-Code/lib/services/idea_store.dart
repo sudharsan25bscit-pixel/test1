@@ -9,7 +9,7 @@ class IdeaStore extends ChangeNotifier {
       title: 'Solar-Powered Micro Study Pods',
       description:
           'Modular, quiet outdoor study pods for campuses with solar charging, ambient lighting, and smart occupancy indicators.',
-      category: IdeaCategory.sustainability,
+      category: IdeaCategory.environment,
       tags: ['Solar', 'Campus', 'Hardware'],
       author: 'Aarav M.',
       createdAt: DateTime.now().subtract(const Duration(hours: 3)),
@@ -47,7 +47,7 @@ class IdeaStore extends ChangeNotifier {
       title: 'Offline Mesh Notes for Field Teams',
       description:
           'Peer-to-peer encrypted note sharing over Bluetooth/Wi-Fi Direct for hikers, researchers, and disaster-response teams.',
-      category: IdeaCategory.tech,
+      category: IdeaCategory.technology,
       tags: ['Offline', 'Mesh', 'Privacy'],
       author: 'Nisha P.',
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
@@ -71,7 +71,7 @@ class IdeaStore extends ChangeNotifier {
       title: 'Zero-Waste Neighborhood Pantry Map',
       description:
           'Connect local bakeries, cafes, and neighbors to share surplus fresh food in real time before closing hours.',
-      category: IdeaCategory.sustainability,
+      category: IdeaCategory.communityDevelopment,
       tags: ['Community', 'Food', 'Impact'],
       author: 'Sofia L.',
       createdAt: DateTime.now().subtract(const Duration(days: 4)),

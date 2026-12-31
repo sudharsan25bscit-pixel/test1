@@ -127,13 +127,13 @@ void main() {
       await tester.pumpWidget(IdeaNestApp(authService: auth));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Design').first);
+      await tester.tap(find.text('Technology').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Design Ideas'), findsOneWidget);
+      expect(find.text('Technology Ideas'), findsOneWidget);
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(find.text('Gesture-Driven 3D UI Wireframer'), findsOneWidget);
+      expect(find.text('Offline Mesh Notes for Field Teams'), findsOneWidget);
     });
 
     testWidgets('Dashboard displays total, pending, approved, and rejected counts',
@@ -184,8 +184,13 @@ void main() {
         find.widgetWithText(TextFormField, 'Suggestion Title'),
         'Campus Bike Repair Station',
       );
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Eco'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Environment'));
       await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(ChoiceChip, 'Education'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Technology'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Community Development'),
+          findsOneWidget);
 
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Description'),

@@ -39,7 +39,8 @@ Future<void> _showIdeaFormDialog({
       TextEditingController(text: existingIdea?.description ?? '');
   final tagsController =
       TextEditingController(text: existingIdea?.tags.join(', ') ?? '');
-  IdeaCategory selectedCategory = existingIdea?.category ?? IdeaCategory.tech;
+  IdeaCategory selectedCategory =
+      existingIdea?.category ?? IdeaCategory.technology;
   final formKey = GlobalKey<FormState>();
 
   await showDialog<void>(
