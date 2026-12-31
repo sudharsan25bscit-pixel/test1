@@ -10,6 +10,7 @@ import 'package:rainwater_calculator/services/app_database.dart';
 import 'package:rainwater_calculator/services/auth_service.dart';
 import 'package:rainwater_calculator/services/idea_store.dart';
 import 'package:rainwater_calculator/services/input_validator.dart';
+import 'package:rainwater_calculator/services/live_feed_service.dart';
 import 'package:rainwater_calculator/services/notification_store.dart';
 import 'package:rainwater_calculator/services/report_service.dart';
 
@@ -135,7 +136,10 @@ void main() {
       await tester.pumpWidget(IdeaNestApp(authService: auth));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Technology').first);
+      final techChip = find.text('Technology').first;
+      await tester.ensureVisible(techChip);
+      await tester.pumpAndSettle();
+      await tester.tap(techChip);
       await tester.pumpAndSettle();
 
       expect(find.text('Technology Ideas'), findsOneWidget);
@@ -436,7 +440,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Scroll down to see the first card (Solar-Powered Micro Study Pods has 42 votes)
-      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -520));
       await tester.pumpAndSettle();
 
       expect(find.text('42'), findsOneWidget);
@@ -452,10 +456,10 @@ void main() {
       expect(find.text('42'), findsOneWidget);
 
       // Scroll back up and enable Most Voted sort (61 votes first: Interactive Visual Algorithm Sandbox)
-      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 350));
+      final mostVotedChip = find.widgetWithText(FilterChip, 'Most Voted');
+      await tester.ensureVisible(mostVotedChip);
       await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(FilterChip, 'Most Voted'));
+      await tester.tap(mostVotedChip);
       await tester.pumpAndSettle();
 
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
@@ -936,6 +940,51 @@ void main() {
         find.text('Administrator role required to access this protected route.'),
         findsOneWidget,
       );
+    });
+
+    test('LiveFeedService broadcasts real-time progress and admin decision updates',
+        () async {
+      final liveFeed = LiveFeedService();
+      final store = IdeaStore(liveFeed: liveFeed);
+      final received = <LiveUpdateEvent>[];
+      final sub = liveFeed.stream.listen(received.add);
+
+      store.addIdea(
+        title: 'Live Campus Map',
+        description: 'Real-time accessible route map for campus buildings.',
+        category: IdeaCategory.communityDevelopment,
+        tags: ['Map'],
+        author: 'Live Tester',
+      );
+      final id = store.allIdeas.first.id;
+      store.updateStatus(id, IdeaStatus.underReview);
+      store.updateStatus(id, IdeaStatus.approved);
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(received.length, 3);
+      expect(received[0].kind, LiveUpdateKind.submission);
+      expect(received[1].kind, LiveUpdateKind.progress);
+      expect(received[2].kind, LiveUpdateKind.decisionApproved);
+
+      await sub.cancel();
+      liveFeed.dispose();
+    });
+
+    testWidgets('HomeScreen displays Real-Time Community Updates feed',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Feed Viewer',
+        email: 'feed@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('Real-Time Community Updates'), findsOneWidget);
     });
   });
 }

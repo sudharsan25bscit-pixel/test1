@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_database.dart';
+import 'live_feed_service.dart';
 import 'notification_store.dart';
 
 enum AnnouncementType {
@@ -67,9 +68,10 @@ class Announcement {
 class AnnouncementStore extends ChangeNotifier {
   static const String _collectionKey = 'ideanest_db_announcements_v1';
 
-  AnnouncementStore({this.notificationStore});
+  AnnouncementStore({this.notificationStore, this.liveFeed});
 
   final NotificationStore? notificationStore;
+  final LiveFeedService? liveFeed;
   bool _initialized = false;
 
   Future<void> initialize() async {
@@ -161,6 +163,11 @@ class AnnouncementStore extends ChangeNotifier {
       title: 'New ${type.label}',
       message: trimmedTitle,
       type: NotificationType.update,
+    );
+    liveFeed?.publish(
+      title: 'Admin Announcement',
+      message: trimmedTitle,
+      kind: LiveUpdateKind.announcement,
     );
     _persist();
     notifyListeners();

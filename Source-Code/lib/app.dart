@@ -13,6 +13,7 @@ import 'screens/suggestion_box_screen.dart';
 import 'services/announcement_store.dart';
 import 'services/auth_service.dart';
 import 'services/idea_store.dart';
+import 'services/live_feed_service.dart';
 import 'services/notification_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/idea_dialogs.dart';
@@ -28,10 +29,15 @@ class IdeaNestApp extends StatefulWidget {
 
 class _IdeaNestAppState extends State<IdeaNestApp> {
   final NotificationStore _notificationStore = NotificationStore();
-  late final IdeaStore _store =
-      IdeaStore(notificationStore: _notificationStore);
-  late final AnnouncementStore _announcementStore =
-      AnnouncementStore(notificationStore: _notificationStore);
+  final LiveFeedService _liveFeed = LiveFeedService();
+  late final IdeaStore _store = IdeaStore(
+    notificationStore: _notificationStore,
+    liveFeed: _liveFeed,
+  );
+  late final AnnouncementStore _announcementStore = AnnouncementStore(
+    notificationStore: _notificationStore,
+    liveFeed: _liveFeed,
+  );
   late final AuthService _authService;
   late final bool _ownsAuthService;
   ThemeMode _themeMode = ThemeMode.light;
@@ -60,6 +66,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
     _store.dispose();
     _announcementStore.dispose();
     _notificationStore.dispose();
+    _liveFeed.dispose();
     if (_ownsAuthService) {
       _authService.dispose();
     }
@@ -101,6 +108,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
             HomeScreen(
               store: _store,
               notificationStore: _notificationStore,
+              liveFeed: _liveFeed,
               isDarkMode: isDark,
               onToggleTheme: _toggleTheme,
               onNavigateExplore: () => setState(() => _selectedIndex = 3),

@@ -3,14 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../models/idea.dart';
 import 'app_database.dart';
 import 'input_validator.dart';
+import 'live_feed_service.dart';
 import 'notification_store.dart';
 
 class IdeaStore extends ChangeNotifier {
   static const String _collectionKey = 'ideanest_db_suggestions_v1';
 
-  IdeaStore({this.notificationStore});
+  IdeaStore({this.notificationStore, this.liveFeed});
 
   final NotificationStore? notificationStore;
+  final LiveFeedService? liveFeed;
   String activeUserName = 'Community Member';
   bool _initialized = false;
 
@@ -229,6 +231,19 @@ class IdeaStore extends ChangeNotifier {
       type: notifType,
       ideaId: idea.id,
     );
+    final liveKind = switch (status) {
+      IdeaStatus.approved => LiveUpdateKind.decisionApproved,
+      IdeaStatus.rejected => LiveUpdateKind.decisionRejected,
+      IdeaStatus.pending || IdeaStatus.underReview => LiveUpdateKind.progress,
+    };
+    liveFeed?.publish(
+      title: status == IdeaStatus.approved || status == IdeaStatus.rejected
+          ? 'Admin Decision'
+          : 'Progress Update',
+      message: '"${idea.title}" is now ${status.label}.',
+      kind: liveKind,
+      ideaId: idea.id,
+    );
     _persist();
     notifyListeners();
   }
@@ -307,6 +322,12 @@ class IdeaStore extends ChangeNotifier {
       type: NotificationType.update,
       ideaId: idea.id,
     );
+    liveFeed?.publish(
+      title: 'Discussion Update',
+      message: '$commenter commented on "${idea.title}".',
+      kind: LiveUpdateKind.discussion,
+      ideaId: idea.id,
+    );
     _persist();
     notifyListeners();
   }
@@ -348,6 +369,12 @@ class IdeaStore extends ChangeNotifier {
       title: 'Suggestion Submitted',
       message: '"$trimmedTitle" was submitted to IdeaNest.',
       type: NotificationType.submission,
+      ideaId: id,
+    );
+    liveFeed?.publish(
+      title: 'New Suggestion',
+      message: '$author submitted "$trimmedTitle".',
+      kind: LiveUpdateKind.submission,
       ideaId: id,
     );
     _persist();

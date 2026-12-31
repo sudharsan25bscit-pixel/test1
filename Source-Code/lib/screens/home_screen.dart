@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
 import '../services/idea_store.dart';
+import '../services/live_feed_service.dart';
 import '../services/notification_store.dart';
 import '../widgets/idea_card.dart';
 import '../widgets/idea_dialogs.dart';
@@ -12,6 +13,7 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.notificationStore,
+    required this.liveFeed,
     required this.isDarkMode,
     required this.onToggleTheme,
     required this.onNavigateExplore,
@@ -20,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 
   final IdeaStore store;
   final NotificationStore notificationStore;
+  final LiveFeedService liveFeed;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final VoidCallback onNavigateExplore;
@@ -70,7 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         _buildTopBar(context, theme, colors),
                         const SizedBox(height: 20),
                         _buildHeroBanner(context, theme, colors, isWide),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 18),
+                        _buildLiveFeedCard(context, theme, colors),
+                        const SizedBox(height: 20),
                         _buildSearchAndCategories(context, theme, colors),
                         const SizedBox(height: 18),
                         Row(
@@ -345,6 +350,114 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLiveFeedCard(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colors,
+  ) {
+    return ListenableBuilder(
+      listenable: widget.liveFeed,
+      builder: (context, _) {
+        final events = widget.liveFeed.recentEvents.take(3).toList();
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            size: 8,
+                            color: Color(0xFF10B981),
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            'LIVE',
+                            style: TextStyle(
+                              color: Color(0xFF10B981),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Real-Time Community Updates',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                for (final event in events)
+                  InkWell(
+                    onTap: event.ideaId == null
+                        ? null
+                        : () {
+                            final match = widget.store.allIdeas
+                                .where((i) => i.id == event.ideaId)
+                                .toList();
+                            if (match.isNotEmpty) {
+                              showIdeaDetailDialog(
+                                context,
+                                match.first,
+                                widget.store,
+                              );
+                            }
+                          },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 6,
+                        horizontal: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            event.kind.icon,
+                            size: 16,
+                            color: event.kind.color,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${event.title}: ${event.message}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
