@@ -7,6 +7,7 @@ import '../services/notification_store.dart';
 import '../widgets/idea_card.dart';
 import '../widgets/idea_dialogs.dart';
 import '../widgets/notifications_sheet.dart';
+import '../widgets/responsive_layout.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -51,22 +52,15 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final isWide = width >= 900;
-            final crossAxisCount = width >= 1120
-                ? 3
-                : width >= 660
-                    ? 2
-                    : 1;
+            final pad = ResponsiveLayout.horizontalPadding(width);
+            final crossAxisCount = ResponsiveLayout.gridColumns(width);
 
             return CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      isWide ? 32 : 20,
-                      20,
-                      isWide ? 32 : 20,
-                      16,
-                    ),
+                  child: ResponsiveCenter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(pad, 20, pad, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -104,6 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                ),
                 if (ideas.isEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -138,12 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                 else
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      isWide ? 32 : 20,
-                      4,
-                      isWide ? 32 : 20,
-                      32,
-                    ),
+                    padding: EdgeInsets.fromLTRB(pad, 4, pad, 32),
                     sliver: SliverGrid(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: crossAxisCount,
@@ -408,10 +398,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'Real-Time Community Updates',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    Expanded(
+                      child: Text(
+                        'Real-Time Community Updates',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],

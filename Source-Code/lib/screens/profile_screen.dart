@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import '../services/idea_store.dart';
+import '../widgets/responsive_layout.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -361,15 +362,14 @@ class ProfileScreen extends StatelessWidget {
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 900;
-            return ListView(
-              padding: EdgeInsets.fromLTRB(
-                isWide ? 32 : 20,
-                22,
-                isWide ? 32 : 20,
-                32,
-              ),
-              children: [
+            final width = constraints.maxWidth;
+            final pad = ResponsiveLayout.horizontalPadding(width);
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(pad, 22, pad, 32),
+              child: ResponsiveCenter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                 Row(
                   children: [
                     Expanded(
@@ -673,7 +673,9 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
+                  ],
+                ),
+              ),
             );
           },
         );

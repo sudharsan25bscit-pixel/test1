@@ -986,5 +986,37 @@ void main() {
       expect(find.text('LIVE'), findsOneWidget);
       expect(find.text('Real-Time Community Updates'), findsOneWidget);
     });
+
+    testWidgets('Layouts adapt cleanly across mobile, tablet, and desktop viewports',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Responsive Tester',
+        email: 'resp@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      addTearDown(tester.view.resetPhysicalSize);
+
+      // Mobile (390x844)
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      // Tablet (800x1024)
+      tester.view.physicalSize = const Size(800, 1024);
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+          isFalse);
+
+      // Desktop (1440x900)
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpAndSettle();
+      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+          isTrue);
+    });
   });
 }
