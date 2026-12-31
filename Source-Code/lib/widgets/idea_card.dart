@@ -59,6 +59,20 @@ class IdeaCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: idea.status.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      idea.status.icon,
+                      size: 13,
+                      color: idea.status.color,
+                    ),
+                  ),
                   const Spacer(),
                   IconButton(
                     visualDensity: VisualDensity.compact,

@@ -154,12 +154,12 @@ void main() {
 
       expect(find.text('Total Suggestions'), findsOneWidget);
       expect(find.text('Pending Ideas'), findsOneWidget);
+      expect(find.text('Under Review'), findsOneWidget);
       expect(find.text('Approved Suggestions'), findsOneWidget);
       expect(find.text('Rejected Suggestions'), findsOneWidget);
       expect(find.text('6'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
+      expect(find.text('1'), findsNWidgets(3));
     });
 
     testWidgets('Digital Suggestion Box submits idea with title, description, and category',
@@ -208,7 +208,44 @@ void main() {
       await tester.tap(find.byIcon(Icons.dashboard_outlined));
       await tester.pumpAndSettle();
       expect(find.text('7'), findsOneWidget);
-      expect(find.text('3'), findsWidgets);
+      expect(find.text('2'), findsOneWidget);
+    });
+
+    testWidgets('Tracking system updates status through Under Review and Approved',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Reviewer User',
+        email: 'reviewer@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.dashboard_outlined));
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+
+      // Open FocusFlow (Pending) in detail dialog
+      await tester.tap(find.text('FocusFlow — Adaptive Pomodoro Companion').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tracking Status'), findsOneWidget);
+      expect(find.text('Status Timeline'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Under Review'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Under Review — Moved to Under Review'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Approved'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Approved — Moved to Approved'), findsOneWidget);
     });
 
     testWidgets('View, edit, and delete a submitted suggestion from Dashboard',
@@ -227,7 +264,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.dashboard_outlined));
       await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
 
       // View details of first suggestion

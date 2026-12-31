@@ -345,6 +345,53 @@ void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Tracking Status',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: IdeaStatus.values.map((s) {
+                        final selected = idea.status == s;
+                        return ChoiceChip(
+                          selected: selected,
+                          label: Text(s.label),
+                          avatar: Icon(s.icon, size: 15, color: s.color),
+                          onSelected: (_) => store.updateStatus(idea.id, s),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Status Timeline',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...idea.statusHistory.reversed.map((event) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: [
+                            Icon(event.status.icon,
+                                size: 15, color: event.status.color),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${event.status.label} — ${event.note ?? 'Updated'}',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),

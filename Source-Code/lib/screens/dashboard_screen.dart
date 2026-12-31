@@ -31,6 +31,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       builder: (context, _) {
         final total = widget.store.totalSuggestions;
         final pending = widget.store.pendingCount;
+        final underReview = widget.store.underReviewCount;
         final approved = widget.store.approvedCount;
         final rejected = widget.store.rejectedCount;
         final items = widget.store.ideasByStatus(_statusFilter);
@@ -39,11 +40,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final isWide = width >= 900;
-            final kpiColumns = width >= 1040
-                ? 4
-                : width >= 440
-                    ? 2
-                    : 1;
+            final kpiColumns = width >= 1180
+                ? 5
+                : width >= 820
+                    ? 3
+                    : width >= 440
+                        ? 2
+                        : 1;
 
             return CustomScrollView(
               slivers: [
@@ -98,9 +101,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           physics: const NeverScrollableScrollPhysics(),
                           mainAxisSpacing: 14,
                           crossAxisSpacing: 14,
-                          childAspectRatio: kpiColumns == 4
-                              ? 1.55
-                              : kpiColumns == 2
+                          childAspectRatio: kpiColumns >= 4
+                              ? 1.5
+                              : kpiColumns >= 2
                                   ? 1.75
                                   : 2.8,
                           children: [
@@ -120,6 +123,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               selected: _statusFilter == IdeaStatus.pending,
                               onTap: () => setState(
                                 () => _statusFilter = IdeaStatus.pending,
+                              ),
+                            ),
+                            _MetricCard(
+                              title: 'Under Review',
+                              count: underReview,
+                              icon: IdeaStatus.underReview.icon,
+                              accentColor: IdeaStatus.underReview.color,
+                              selected: _statusFilter == IdeaStatus.underReview,
+                              onTap: () => setState(
+                                () => _statusFilter = IdeaStatus.underReview,
                               ),
                             ),
                             _MetricCard(
@@ -148,6 +161,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         _StatusBreakdownCard(
                           total: total,
                           pending: pending,
+                          underReview: underReview,
                           approved: approved,
                           rejected: rejected,
                         ),
@@ -319,12 +333,14 @@ class _StatusBreakdownCard extends StatelessWidget {
   const _StatusBreakdownCard({
     required this.total,
     required this.pending,
+    required this.underReview,
     required this.approved,
     required this.rejected,
   });
 
   final int total;
   final int pending;
+  final int underReview;
   final int approved;
   final int rejected;
 
@@ -369,6 +385,11 @@ class _StatusBreakdownCard extends StatelessWidget {
                         flex: approved,
                         child: Container(color: IdeaStatus.approved.color),
                       ),
+                    if (underReview > 0)
+                      Expanded(
+                        flex: underReview,
+                        child: Container(color: IdeaStatus.underReview.color),
+                      ),
                     if (pending > 0)
                       Expanded(
                         flex: pending,
@@ -396,6 +417,11 @@ class _StatusBreakdownCard extends StatelessWidget {
                   label:
                       'Approved (${((approved / safeTotal) * 100).round()}%)',
                   color: IdeaStatus.approved.color,
+                ),
+                _LegendItem(
+                  label:
+                      'Under Review (${((underReview / safeTotal) * 100).round()}%)',
+                  color: IdeaStatus.underReview.color,
                 ),
                 _LegendItem(
                   label: 'Pending (${((pending / safeTotal) * 100).round()}%)',

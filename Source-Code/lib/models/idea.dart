@@ -19,6 +19,7 @@ enum IdeaCategory {
 
 enum IdeaStatus {
   pending('Pending', Icons.hourglass_top_rounded, Color(0xFFF59E0B)),
+  underReview('Under Review', Icons.rate_review_rounded, Color(0xFF0EA5E9)),
   approved('Approved', Icons.check_circle_rounded, Color(0xFF10B981)),
   rejected('Rejected', Icons.cancel_rounded, Color(0xFFE11D48));
 
@@ -27,6 +28,18 @@ enum IdeaStatus {
   final String label;
   final IconData icon;
   final Color color;
+}
+
+class StatusEvent {
+  StatusEvent({
+    required this.status,
+    required this.timestamp,
+    this.note,
+  });
+
+  final IdeaStatus status;
+  final DateTime timestamp;
+  final String? note;
 }
 
 class Idea {
@@ -42,7 +55,15 @@ class Idea {
     this.likes = 0,
     this.isLiked = false,
     this.isBookmarked = false,
-  });
+    List<StatusEvent>? statusHistory,
+  }) : statusHistory = statusHistory ??
+            [
+              StatusEvent(
+                status: status,
+                timestamp: createdAt,
+                note: 'Submitted to IdeaNest',
+              ),
+            ];
 
   final String id;
   String title;
@@ -55,4 +76,5 @@ class Idea {
   int likes;
   bool isLiked;
   bool isBookmarked;
+  final List<StatusEvent> statusHistory;
 }

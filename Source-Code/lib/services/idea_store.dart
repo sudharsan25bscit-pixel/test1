@@ -51,7 +51,7 @@ class IdeaStore extends ChangeNotifier {
       tags: ['Offline', 'Mesh', 'Privacy'],
       author: 'Nisha P.',
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
-      status: IdeaStatus.pending,
+      status: IdeaStatus.underReview,
       likes: 29,
     ),
     Idea(
@@ -91,6 +91,8 @@ class IdeaStore extends ChangeNotifier {
   int get totalSuggestions => _ideas.length;
   int get pendingCount =>
       _ideas.where((i) => i.status == IdeaStatus.pending).length;
+  int get underReviewCount =>
+      _ideas.where((i) => i.status == IdeaStatus.underReview).length;
   int get approvedCount =>
       _ideas.where((i) => i.status == IdeaStatus.approved).length;
   int get rejectedCount =>
@@ -131,11 +133,18 @@ class IdeaStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateStatus(String id, IdeaStatus status) {
+  void updateStatus(String id, IdeaStatus status, {String? note}) {
     final index = _ideas.indexWhere((i) => i.id == id);
     if (index == -1) return;
     if (_ideas[index].status == status) return;
     _ideas[index].status = status;
+    _ideas[index].statusHistory.add(
+          StatusEvent(
+            status: status,
+            timestamp: DateTime.now(),
+            note: note ?? 'Moved to ${status.label}',
+          ),
+        );
     notifyListeners();
   }
 
