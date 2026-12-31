@@ -15,8 +15,56 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _localQuery = '';
   IdeaCategory _category = IdeaCategory.all;
+  IdeaStatus? _status;
+  IdeaDateFilter _dateFilter = IdeaDateFilter.allTime;
+  DateTimeRange? _customDateRange;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool get _hasActiveFilters =>
+      _localQuery.trim().isNotEmpty ||
+      _category != IdeaCategory.all ||
+      _status != null ||
+      _dateFilter != IdeaDateFilter.allTime ||
+      _customDateRange != null;
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _localQuery = '';
+      _category = IdeaCategory.all;
+      _status = null;
+      _dateFilter = IdeaDateFilter.allTime;
+      _customDateRange = null;
+    });
+  }
+
+  Future<void> _pickCustomDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 2),
+      lastDate: now,
+      initialDateRange: _customDateRange ??
+          DateTimeRange(
+            start: now.subtract(const Duration(days: 7)),
+            end: now,
+          ),
+    );
+    if (picked != null) {
+      setState(() {
+        _customDateRange = picked;
+        _dateFilter = IdeaDateFilter.allTime;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,16 +74,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
-        final q = _localQuery.trim().toLowerCase();
-        final filtered = widget.store.allIdeas.where((idea) {
-          final matchesCat =
-              _category == IdeaCategory.all || idea.category == _category;
-          final matchesQuery = q.isEmpty ||
-              idea.title.toLowerCase().contains(q) ||
-              idea.description.toLowerCase().contains(q) ||
-              idea.tags.any((t) => t.toLowerCase().contains(q));
-          return matchesCat && matchesQuery;
-        }).toList();
+        final filtered = widget.store.searchSuggestions(
+          query: _localQuery,
+          category: _category,
+          status: _status,
+          dateFilter: _dateFilter,
+          customDateRange: _customDateRange,
+        );
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -60,28 +105,63 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Explore Ideas',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Discover concepts across tech, design, eco & education',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Explore & Filter',
+                                    style:
+                                        theme.textTheme.headlineMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Find suggestions by title, category, status, and date',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_hasActiveFilters)
+                              TextButton.icon(
+                                onPressed: _resetFilters,
+                                icon: const Icon(Icons.filter_alt_off_outlined),
+                                label: const Text('Reset'),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 18),
                         TextField(
+                          controller: _searchController,
                           onChanged: (val) => setState(() => _localQuery = val),
-                          decoration: const InputDecoration(
-                            hintText: 'Filter by keyword or #tag...',
-                            prefixIcon: Icon(Icons.search_rounded),
+                          decoration: InputDecoration(
+                            hintText: 'Search by title, keyword, or #tag...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _localQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear_rounded),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() => _localQuery = '');
+                                    },
+                                  )
+                                : null,
                           ),
                         ),
                         const SizedBox(height: 14),
+                        Text(
+                          'Category',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -94,40 +174,145 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             );
                           }).toList(),
                         ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Status',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              selected: _status == null,
+                              label: const Text('All Statuses'),
+                              onSelected: (_) => setState(() => _status = null),
+                            ),
+                            ...IdeaStatus.values.map((s) {
+                              return ChoiceChip(
+                                selected: _status == s,
+                                label: Text(s.label),
+                                avatar: Icon(s.icon, size: 16, color: s.color),
+                                onSelected: (_) => setState(() => _status = s),
+                              );
+                            }),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Date Submitted',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ...IdeaDateFilter.values.map((df) {
+                              return ChoiceChip(
+                                selected:
+                                    _customDateRange == null && _dateFilter == df,
+                                label: Text(df.label),
+                                onSelected: (_) => setState(() {
+                                  _dateFilter = df;
+                                  _customDateRange = null;
+                                }),
+                              );
+                            }),
+                            ActionChip(
+                              avatar: const Icon(Icons.date_range_rounded, size: 16),
+                              label: Text(
+                                _customDateRange == null
+                                    ? 'Custom Range'
+                                    : '${_customDateRange!.start.month}/${_customDateRange!.start.day} - ${_customDateRange!.end.month}/${_customDateRange!.end.day}',
+                              ),
+                              onPressed: _pickCustomDateRange,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          '${filtered.length} ${filtered.length == 1 ? 'suggestion' : 'suggestions'} found',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    isWide ? 32 : 20,
-                    6,
-                    isWide ? 32 : 20,
-                    32,
-                  ),
-                  sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      mainAxisExtent: 315,
+                if (filtered.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 48,
+                      ),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 56,
+                              color: colors.primary.withValues(alpha: 0.5),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'No matching suggestions',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            FilledButton.tonal(
+                              onPressed: _resetFilters,
+                              child: const Text('Reset Filters'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final idea = filtered[index];
-                        return IdeaCard(
-                          idea: idea,
-                          onTap: () => showIdeaDetailDialog(context, idea, widget.store),
-                          onLike: () => widget.store.toggleLike(idea.id),
-                          onBookmark: () => widget.store.toggleBookmark(idea.id),
-                          onEdit: () => showEditIdeaDialog(context, idea, widget.store),
-                          onDelete: () => confirmDeleteIdea(context, idea, widget.store),
-                        );
-                      },
-                      childCount: filtered.length,
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      isWide ? 32 : 20,
+                      6,
+                      isWide ? 32 : 20,
+                      32,
+                    ),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 16,
+                        mainAxisExtent: 315,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final idea = filtered[index];
+                          return IdeaCard(
+                            idea: idea,
+                            onTap: () =>
+                                showIdeaDetailDialog(context, idea, widget.store),
+                            onLike: () => widget.store.toggleLike(idea.id),
+                            onBookmark: () =>
+                                widget.store.toggleBookmark(idea.id),
+                            onEdit: () =>
+                                showEditIdeaDialog(context, idea, widget.store),
+                            onDelete: () =>
+                                confirmDeleteIdea(context, idea, widget.store),
+                          );
+                        },
+                        childCount: filtered.length,
+                      ),
                     ),
                   ),
-                ),
               ],
             );
           },

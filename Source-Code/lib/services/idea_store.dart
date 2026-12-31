@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
 
@@ -101,6 +101,32 @@ class IdeaStore extends ChangeNotifier {
   List<Idea> ideasByStatus(IdeaStatus? status) {
     if (status == null) return allIdeas;
     return _ideas.where((i) => i.status == status).toList();
+  }
+
+  List<Idea> searchSuggestions({
+    String query = '',
+    IdeaCategory category = IdeaCategory.all,
+    IdeaStatus? status,
+    IdeaDateFilter dateFilter = IdeaDateFilter.allTime,
+    DateTimeRange? customDateRange,
+  }) {
+    final q = query.trim().toLowerCase();
+    return _ideas.where((idea) {
+      final matchesQuery = q.isEmpty ||
+          idea.title.toLowerCase().contains(q) ||
+          idea.description.toLowerCase().contains(q) ||
+          idea.tags.any((t) => t.toLowerCase().contains(q));
+      final matchesCategory =
+          category == IdeaCategory.all || idea.category == category;
+      final matchesStatus = status == null || idea.status == status;
+      final matchesDate = customDateRange != null
+          ? !idea.createdAt.isBefore(customDateRange.start) &&
+              !idea.createdAt.isAfter(
+                customDateRange.end.add(const Duration(days: 1)),
+              )
+          : dateFilter.matches(idea.createdAt);
+      return matchesQuery && matchesCategory && matchesStatus && matchesDate;
+    }).toList();
   }
 
   List<Idea> get filteredIdeas {

@@ -357,5 +357,53 @@ void main() {
       expect(blocked.success, isFalse);
       expect(memberId, isNotEmpty);
     });
+
+    testWidgets('Explore screen filters suggestions by title, category, status, and date',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Filter Tester',
+        email: 'filter@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.byIcon(Icons.explore_outlined),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Explore & Filter'), findsOneWidget);
+      expect(find.text('6 suggestions found'), findsOneWidget);
+
+      // Filter by status: Under Review (1 suggestion)
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Under Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 suggestion found'), findsOneWidget);
+
+      // Filter by date: Today (none of the Under Review ones are from today -> 0)
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Today'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 suggestions found'), findsOneWidget);
+
+      // Reset filters via top Reset button
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      expect(find.text('6 suggestions found'), findsOneWidget);
+
+      // Search by title
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Search by title, keyword, or #tag...'),
+        'Solar',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 suggestion found'), findsOneWidget);
+    });
   });
 }

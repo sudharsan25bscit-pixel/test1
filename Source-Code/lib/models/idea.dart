@@ -30,6 +30,33 @@ enum IdeaStatus {
   final Color color;
 }
 
+enum IdeaDateFilter {
+  allTime('All Time'),
+  today('Today'),
+  last7Days('Last 7 Days'),
+  last30Days('Last 30 Days');
+
+  const IdeaDateFilter(this.label);
+
+  final String label;
+
+  bool matches(DateTime date, [DateTime? reference]) {
+    final now = reference ?? DateTime.now();
+    switch (this) {
+      case IdeaDateFilter.allTime:
+        return true;
+      case IdeaDateFilter.today:
+        return date.year == now.year &&
+            date.month == now.month &&
+            date.day == now.day;
+      case IdeaDateFilter.last7Days:
+        return !date.isBefore(now.subtract(const Duration(days: 7)));
+      case IdeaDateFilter.last30Days:
+        return !date.isBefore(now.subtract(const Duration(days: 30)));
+    }
+  }
+}
+
 class StatusEvent {
   StatusEvent({
     required this.status,
