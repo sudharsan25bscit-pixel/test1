@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/idea_store.dart';
 import '../services/notification_store.dart';
+import '../widgets/feedback_helper.dart';
 import '../widgets/idea_dialogs.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -92,7 +93,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                             if (widget.notificationStore.notifications.isNotEmpty)
                               TextButton.icon(
-                                onPressed: widget.notificationStore.clearAll,
+                                onPressed: () async {
+                                  final confirmed =
+                                      await FeedbackHelper.showConfirmDialog(
+                                    context,
+                                    title: 'Clear Notifications?',
+                                    message:
+                                        'Remove all notifications from your inbox?',
+                                    confirmLabel: 'Clear All',
+                                    isDestructive: true,
+                                  );
+                                  if (confirmed) {
+                                    widget.notificationStore.clearAll();
+                                    if (context.mounted) {
+                                      FeedbackHelper.showSuccess(
+                                        context,
+                                        'Notifications cleared.',
+                                      );
+                                    }
+                                  }
+                                },
                                 icon: const Icon(Icons.clear_all_rounded),
                                 label: const Text('Clear'),
                               ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/idea.dart';
 import '../services/idea_store.dart';
 import '../services/input_validator.dart';
+import '../widgets/feedback_helper.dart';
 import '../widgets/idea_dialogs.dart';
 
 class SuggestionBoxScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
   final _tagsController = TextEditingController();
 
   IdeaCategory _selectedCategory = IdeaCategory.technology;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -37,36 +39,49 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
     super.dispose();
   }
 
-  void _submitSuggestion() {
+  Future<void> _submitSuggestion() async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      FeedbackHelper.showError(
+        context,
+        'Please fix the highlighted fields before submitting.',
+      );
+      return;
+    }
 
-    final tags = InputValidator.sanitizeTags(_tagsController.text);
+    setState(() => _isSubmitting = true);
+    try {
+      final tags = InputValidator.sanitizeTags(_tagsController.text);
 
-    widget.store.addIdea(
-      title: _titleController.text,
-      description: _descriptionController.text,
-      category: _selectedCategory,
-      tags: tags,
-      author: widget.authorName,
-    );
+      widget.store.addIdea(
+        title: _titleController.text,
+        description: _descriptionController.text,
+        category: _selectedCategory,
+        tags: tags,
+        author: widget.authorName,
+      );
 
-    _titleController.clear();
-    _descriptionController.clear();
-    _tagsController.clear();
-    setState(() => _selectedCategory = IdeaCategory.technology);
+      _titleController.clear();
+      _descriptionController.clear();
+      _tagsController.clear();
+      setState(() => _selectedCategory = IdeaCategory.technology);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Suggestion dropped into IdeaNest!'),
+      FeedbackHelper.showSuccess(
+        context,
+        'Suggestion dropped into IdeaNest!',
         action: widget.onViewDashboard != null
             ? SnackBarAction(
                 label: 'Dashboard',
+                textColor: Colors.white,
                 onPressed: widget.onViewDashboard!,
               )
             : null,
-      ),
-    );
+      );
+    } catch (e) {
+      FeedbackHelper.showError(context, 'Failed to submit suggestion.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -180,6 +195,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
         padding: const EdgeInsets.all(22),
         child: Form(
           key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -255,17 +271,24 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
               ),
               const SizedBox(height: 22),
               FilledButton.icon(
-                onPressed: _submitSuggestion,
+                onPressed: _isSubmitting ? null : _submitSuggestion,
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                icon: const Icon(Icons.send_rounded),
-                label: const Text(
-                  'Submit Suggestion',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_rounded),
+                label: Text(
+                  _isSubmitting ? 'Submitting...' : 'Submit Suggestion',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 15),
                 ),
               ),
             ],

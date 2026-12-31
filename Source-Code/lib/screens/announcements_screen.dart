@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/announcement_store.dart';
 import '../services/auth_service.dart';
+import '../widgets/feedback_helper.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({
@@ -271,8 +272,26 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                           announcement: item,
                           isAdmin: isAdmin,
                           onTogglePin: () => widget.store.togglePin(item.id),
-                          onDelete: () =>
-                              widget.store.deleteAnnouncement(item.id),
+                          onDelete: () async {
+                            final confirmed =
+                                await FeedbackHelper.showConfirmDialog(
+                              context,
+                              title: 'Delete Announcement?',
+                              message:
+                                  'Delete "${item.title}"? This cannot be undone.',
+                              confirmLabel: 'Delete',
+                              isDestructive: true,
+                            );
+                            if (confirmed) {
+                              widget.store.deleteAnnouncement(item.id);
+                              if (context.mounted) {
+                                FeedbackHelper.showSuccess(
+                                  context,
+                                  'Announcement deleted.',
+                                );
+                              }
+                            }
+                          },
                         );
                       },
                     ),

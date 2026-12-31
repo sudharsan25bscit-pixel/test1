@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import '../services/idea_store.dart';
+import '../widgets/feedback_helper.dart';
 import '../widgets/responsive_layout.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -663,7 +664,20 @@ class ProfileScreen extends StatelessWidget {
                               label: const Text('Change Password'),
                             ),
                             OutlinedButton.icon(
-                              onPressed: () => authService.logout(),
+                              onPressed: () async {
+                                final confirmed =
+                                    await FeedbackHelper.showConfirmDialog(
+                                  context,
+                                  title: 'Sign Out?',
+                                  message:
+                                      'Are you sure you want to sign out of IdeaNest?',
+                                  confirmLabel: 'Sign Out',
+                                  isDestructive: true,
+                                );
+                                if (confirmed) {
+                                  await authService.logout();
+                                }
+                              },
                               icon: const Icon(Icons.logout_rounded),
                               label: const Text('Sign Out'),
                             ),

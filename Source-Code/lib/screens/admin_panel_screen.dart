@@ -6,6 +6,7 @@ import '../services/announcement_store.dart';
 import '../services/auth_service.dart';
 import '../services/idea_store.dart';
 import '../services/report_service.dart';
+import '../widgets/feedback_helper.dart';
 import '../widgets/idea_dialogs.dart';
 
 class AdminPanelScreen extends StatefulWidget {
@@ -453,8 +454,26 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         ),
                         IconButton(
                           tooltip: 'Remove user',
-                          onPressed: () =>
-                              widget.authService.deleteUser(user.id),
+                          onPressed: () async {
+                            final confirmed =
+                                await FeedbackHelper.showConfirmDialog(
+                              context,
+                              title: 'Remove User?',
+                              message:
+                                  'Remove ${user.name} (${user.email}) from IdeaNest?',
+                              confirmLabel: 'Remove',
+                              isDestructive: true,
+                            );
+                            if (confirmed) {
+                              await widget.authService.deleteUser(user.id);
+                              if (context.mounted) {
+                                FeedbackHelper.showSuccess(
+                                  context,
+                                  'Removed ${user.name}.',
+                                );
+                              }
+                            }
+                          },
                           icon: Icon(
                             Icons.delete_outline_rounded,
                             color: colors.error,

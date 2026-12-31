@@ -1018,5 +1018,49 @@ void main() {
       expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
           isTrue);
     });
+
+    testWidgets('Form validation, error handling, and Sign Out confirmation dialog work',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Validation User',
+        email: 'validate@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      // Test Suggestion Box validation error on empty submit
+      await tester.tap(find.byIcon(Icons.move_to_inbox_outlined));
+      await tester.pumpAndSettle();
+
+      final submitBtn = find.widgetWithText(FilledButton, 'Submit Suggestion');
+      await tester.ensureVisible(submitBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Title is required'), findsOneWidget);
+      expect(find.text('Description is required'), findsOneWidget);
+
+      // Test Sign Out confirmation dialog on Profile page
+      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.pumpAndSettle();
+
+      final signOutBtn = find.widgetWithText(OutlinedButton, 'Sign Out');
+      await tester.ensureVisible(signOutBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(signOutBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign Out?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign Out'));
+      await tester.pumpAndSettle();
+
+      expect(auth.isAuthenticated, isFalse);
+      expect(find.text('Welcome back'), findsOneWidget);
+    });
   });
 }
