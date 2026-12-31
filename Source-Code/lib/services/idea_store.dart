@@ -1,13 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
+import 'app_database.dart';
 import 'notification_store.dart';
 
 class IdeaStore extends ChangeNotifier {
+  static const String _collectionKey = 'ideanest_db_suggestions_v1';
+
   IdeaStore({this.notificationStore});
 
   final NotificationStore? notificationStore;
   String activeUserName = 'Community Member';
+  bool _initialized = false;
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    final stored = await AppDatabase.loadCollection(_collectionKey);
+    if (stored != null && stored.isNotEmpty) {
+      _ideas
+        ..clear()
+        ..addAll(stored.map(Idea.fromJson));
+      notifyListeners();
+    } else {
+      await _persist();
+    }
+  }
+
+  Future<void> _persist() => AppDatabase.saveCollection(
+        _collectionKey,
+        _ideas.map((i) => i.toJson()).toList(),
+      );
   final List<Idea> _ideas = [
     Idea(
       id: '1',
@@ -205,6 +228,7 @@ class IdeaStore extends ChangeNotifier {
       type: notifType,
       ideaId: idea.id,
     );
+    _persist();
     notifyListeners();
   }
 
@@ -228,6 +252,7 @@ class IdeaStore extends ChangeNotifier {
       type: NotificationType.update,
       ideaId: idea.id,
     );
+    _persist();
     notifyListeners();
   }
 
@@ -235,6 +260,7 @@ class IdeaStore extends ChangeNotifier {
     final initialLen = _ideas.length;
     _ideas.removeWhere((i) => i.id == id);
     if (_ideas.length != initialLen) {
+      _persist();
       notifyListeners();
     }
   }
@@ -251,6 +277,7 @@ class IdeaStore extends ChangeNotifier {
       idea.upvotedBy.remove(userId);
       idea.likes = (idea.likes - 1).clamp(0, 1 << 30);
     }
+    _persist();
     notifyListeners();
   }
 
@@ -279,6 +306,7 @@ class IdeaStore extends ChangeNotifier {
       type: NotificationType.update,
       ideaId: idea.id,
     );
+    _persist();
     notifyListeners();
   }
 
@@ -286,6 +314,7 @@ class IdeaStore extends ChangeNotifier {
     final index = _ideas.indexWhere((i) => i.id == id);
     if (index == -1) return;
     _ideas[index].isBookmarked = !_ideas[index].isBookmarked;
+    _persist();
     notifyListeners();
   }
 
@@ -320,6 +349,7 @@ class IdeaStore extends ChangeNotifier {
       type: NotificationType.submission,
       ideaId: id,
     );
+    _persist();
     notifyListeners();
   }
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_database.dart';
 import 'notification_store.dart';
 
 enum AnnouncementType {
@@ -34,12 +35,61 @@ class Announcement {
   final DateTime createdAt;
   final String? eventDate;
   bool isPinned;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'message': message,
+        'type': type.name,
+        'author': author,
+        'createdAt': createdAt.toIso8601String(),
+        'eventDate': eventDate,
+        'isPinned': isPinned,
+      };
+
+  factory Announcement.fromJson(Map<String, dynamic> json) {
+    return Announcement(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      message: json['message'] as String,
+      type: AnnouncementType.values.firstWhere(
+        (t) => t.name == json['type'],
+        orElse: () => AnnouncementType.update,
+      ),
+      author: json['author'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      eventDate: json['eventDate'] as String?,
+      isPinned: (json['isPinned'] as bool?) ?? false,
+    );
+  }
 }
 
 class AnnouncementStore extends ChangeNotifier {
+  static const String _collectionKey = 'ideanest_db_announcements_v1';
+
   AnnouncementStore({this.notificationStore});
 
   final NotificationStore? notificationStore;
+  bool _initialized = false;
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    final stored = await AppDatabase.loadCollection(_collectionKey);
+    if (stored != null && stored.isNotEmpty) {
+      _announcements
+        ..clear()
+        ..addAll(stored.map(Announcement.fromJson));
+      notifyListeners();
+    } else {
+      await _persist();
+    }
+  }
+
+  Future<void> _persist() => AppDatabase.saveCollection(
+        _collectionKey,
+        _announcements.map((a) => a.toJson()).toList(),
+      );
 
   final List<Announcement> _announcements = [
     Announcement(
@@ -112,6 +162,7 @@ class AnnouncementStore extends ChangeNotifier {
       message: trimmedTitle,
       type: NotificationType.update,
     );
+    _persist();
     notifyListeners();
   }
 
@@ -119,6 +170,7 @@ class AnnouncementStore extends ChangeNotifier {
     final index = _announcements.indexWhere((a) => a.id == id);
     if (index == -1) return;
     _announcements[index].isPinned = !_announcements[index].isPinned;
+    _persist();
     notifyListeners();
   }
 
@@ -126,6 +178,7 @@ class AnnouncementStore extends ChangeNotifier {
     final before = _announcements.length;
     _announcements.removeWhere((a) => a.id == id);
     if (_announcements.length != before) {
+      _persist();
       notifyListeners();
     }
   }

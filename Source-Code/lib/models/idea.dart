@@ -67,6 +67,23 @@ class StatusEvent {
   final IdeaStatus status;
   final DateTime timestamp;
   final String? note;
+
+  Map<String, dynamic> toJson() => {
+        'status': status.name,
+        'timestamp': timestamp.toIso8601String(),
+        'note': note,
+      };
+
+  factory StatusEvent.fromJson(Map<String, dynamic> json) {
+    return StatusEvent(
+      status: IdeaStatus.values.firstWhere(
+        (s) => s.name == json['status'],
+        orElse: () => IdeaStatus.pending,
+      ),
+      timestamp: DateTime.parse(json['timestamp'] as String),
+      note: json['note'] as String?,
+    );
+  }
 }
 
 class IdeaComment {
@@ -81,6 +98,22 @@ class IdeaComment {
   final String author;
   final String message;
   final DateTime createdAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'author': author,
+        'message': message,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  factory IdeaComment.fromJson(Map<String, dynamic> json) {
+    return IdeaComment(
+      id: json['id'] as String,
+      author: json['author'] as String,
+      message: json['message'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+  }
 }
 
 class Idea {
@@ -126,4 +159,51 @@ class Idea {
   final List<IdeaComment> comments;
 
   bool hasUpvoted(String userId) => upvotedBy.contains(userId) || isLiked;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'description': description,
+        'category': category.name,
+        'tags': tags,
+        'author': author,
+        'createdAt': createdAt.toIso8601String(),
+        'status': status.name,
+        'likes': likes,
+        'isLiked': isLiked,
+        'isBookmarked': isBookmarked,
+        'upvotedBy': upvotedBy.toList(),
+        'statusHistory': statusHistory.map((e) => e.toJson()).toList(),
+        'comments': comments.map((c) => c.toJson()).toList(),
+      };
+
+  factory Idea.fromJson(Map<String, dynamic> json) {
+    return Idea(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      description: json['description'] as String,
+      category: IdeaCategory.values.firstWhere(
+        (c) => c.name == json['category'],
+        orElse: () => IdeaCategory.technology,
+      ),
+      tags: (json['tags'] as List<dynamic>).cast<String>(),
+      author: json['author'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      status: IdeaStatus.values.firstWhere(
+        (s) => s.name == json['status'],
+        orElse: () => IdeaStatus.pending,
+      ),
+      likes: (json['likes'] as int?) ?? 0,
+      isLiked: (json['isLiked'] as bool?) ?? false,
+      isBookmarked: (json['isBookmarked'] as bool?) ?? false,
+      upvotedBy:
+          ((json['upvotedBy'] as List<dynamic>?) ?? []).cast<String>().toSet(),
+      statusHistory: ((json['statusHistory'] as List<dynamic>?) ?? [])
+          .map((e) => StatusEvent.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      comments: ((json['comments'] as List<dynamic>?) ?? [])
+          .map((c) => IdeaComment.fromJson(c as Map<String, dynamic>))
+          .toList(),
+    );
+  }
 }

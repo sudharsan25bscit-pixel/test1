@@ -42,6 +42,9 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
     _ownsAuthService = widget.authService == null;
     _authService = widget.authService ?? AuthService();
     _authService.initialize();
+    _notificationStore.initialize();
+    _store.initialize();
+    _announcementStore.initialize();
   }
 
   void _toggleTheme() {

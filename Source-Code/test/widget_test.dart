@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/models/idea.dart';
+import 'package:rainwater_calculator/services/announcement_store.dart';
+import 'package:rainwater_calculator/services/app_database.dart';
 import 'package:rainwater_calculator/services/auth_service.dart';
 import 'package:rainwater_calculator/services/idea_store.dart';
 import 'package:rainwater_calculator/services/notification_store.dart';
@@ -687,6 +689,83 @@ void main() {
       await tester.tap(find.text('Email Notifications'));
       await tester.pumpAndSettle();
       expect(auth.currentUser?.emailNotifications, isFalse);
+    });
+
+    test('AppDatabase persists users, suggestions, votes, comments, announcements, and notifications',
+        () async {
+      // 1. Write data across all stores
+      final auth1 = AuthService();
+      await auth1.initialize();
+      await auth1.register(
+        name: 'DB Tester',
+        email: 'db@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      final notif1 = NotificationStore();
+      await notif1.initialize();
+      final ideas1 = IdeaStore(notificationStore: notif1);
+      await ideas1.initialize();
+      final ann1 = AnnouncementStore(notificationStore: notif1);
+      await ann1.initialize();
+
+      ideas1.addIdea(
+        title: 'Persisted Solar Canopy',
+        description: 'Shaded solar canopy with EV charging for community lots.',
+        category: IdeaCategory.environment,
+        tags: ['Solar', 'EV'],
+        author: 'DB Tester',
+      );
+      final newIdeaId = ideas1.allIdeas.first.id;
+      ideas1.toggleLike('2'); // 37 -> 38 votes
+      ideas1.addComment(
+        ideaId: newIdeaId,
+        author: 'DB Tester',
+        message: 'Persisted comment check!',
+      );
+      ann1.addAnnouncement(
+        title: 'Persisted Town Hall',
+        message: 'Testing announcement persistence in database.',
+        type: AnnouncementType.event,
+        author: 'DB Tester',
+      );
+
+      // Give async SharedPreferences writes a moment to flush
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // 2. Reload from fresh store instances
+      final auth2 = AuthService();
+      await auth2.initialize();
+      expect(auth2.currentUser?.email, 'db@ideanest.app');
+
+      final notif2 = NotificationStore();
+      await notif2.initialize();
+      final ideas2 = IdeaStore(notificationStore: notif2);
+      await ideas2.initialize();
+      final ann2 = AnnouncementStore(notificationStore: notif2);
+      await ann2.initialize();
+
+      final restoredIdea =
+          ideas2.allIdeas.firstWhere((i) => i.id == newIdeaId);
+      expect(restoredIdea.title, 'Persisted Solar Canopy');
+      expect(restoredIdea.likes, 1);
+      expect(
+        ideas2.allIdeas.firstWhere((i) => i.id == '2').likes,
+        38,
+      );
+      expect(restoredIdea.comments.length, 1);
+      expect(restoredIdea.comments.first.message, 'Persisted comment check!');
+      expect(
+        ann2.announcements.any((a) => a.title == 'Persisted Town Hall'),
+        isTrue,
+      );
+      expect(notif2.notifications.isNotEmpty, isTrue);
+
+      // 3. Verify integrity check rejects tampered envelopes
+      expect(
+        AppDatabase.verifyEnvelope('{"payload":"[]","checksum":"tampered"}'),
+        isFalse,
+      );
     });
   });
 }

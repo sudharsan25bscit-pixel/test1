@@ -643,7 +643,7 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  'Salted SHA-256 authentication',
+                                  'Salted SHA-256 & integrity-verified local DB',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: colors.onSurfaceVariant,
                                   ),
