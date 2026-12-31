@@ -116,7 +116,7 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Explore'), findsOneWidget);
       expect(find.text('Saved'), findsWidgets);
-      expect(find.text('Workspace'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
     });
 
     testWidgets('category filter updates visible ideas when authenticated',
@@ -531,7 +531,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.home_outlined));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.notifications_outlined));
+      await tester.tap(find.byIcon(Icons.notifications_outlined).last);
       await tester.pumpAndSettle();
 
       expect(find.text('Notifications'), findsOneWidget);
@@ -766,6 +766,45 @@ void main() {
         AppDatabase.verifyEnvelope('{"payload":"[]","checksum":"tampered"}'),
         isFalse,
       );
+    });
+
+    testWidgets('Responsive navigation switches between NavigationRail and mobile Drawer/NavigationBar',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Nav Tester',
+        email: 'nav@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      // 1. Desktop / wide viewport uses NavigationRail with all sections
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      // Navigate to Notifications section in NavigationRail
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.byIcon(Icons.notifications_outlined),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('You are all caught up'), findsOneWidget);
+
+      // 2. Mobile viewport (< 640px) uses NavigationBar + NavigationDrawer
+      tester.view.physicalSize = const Size(420, 800);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
     });
   });
 }

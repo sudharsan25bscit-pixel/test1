@@ -6,6 +6,7 @@ import 'screens/auth_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/notifications_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/suggestion_box_screen.dart';
@@ -74,7 +75,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
       home: ListenableBuilder(
-        listenable: _authService,
+        listenable: Listenable.merge([_authService, _notificationStore]),
         builder: (context, _) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           if (!_authService.isInitialized) {
@@ -93,6 +94,8 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
 
           final userName = _authService.currentUser?.name ?? 'Creator';
           _store.activeUserName = userName;
+          final unread = _notificationStore.unreadCount;
+
           final destinations = <Widget>[
             HomeScreen(
               store: _store,
@@ -117,6 +120,10 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
               store: _announcementStore,
               authService: _authService,
             ),
+            NotificationsScreen(
+              notificationStore: _notificationStore,
+              ideaStore: _store,
+            ),
             AdminPanelScreen(
               store: _store,
               authService: _authService,
@@ -129,6 +136,10 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
             ),
           ];
 
+          // Mobile bottom bar maps 5 primary tabs to full destination indices
+          const mobileIndices = [0, 1, 2, 5, 8];
+          final mobileSelected = mobileIndices.indexOf(_selectedIndex);
+
           return LayoutBuilder(
             builder: (context, constraints) {
               final useRail = constraints.maxWidth >= 640;
@@ -136,85 +147,213 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
               final colors = Theme.of(context).colorScheme;
 
               return Scaffold(
+                appBar: useRail
+                    ? null
+                    : AppBar(
+                        title: const Text('IdeaNest'),
+                        actions: [
+                          IconButton(
+                            tooltip: 'Notifications',
+                            onPressed: () => setState(() => _selectedIndex = 6),
+                            icon: Badge(
+                              isLabelVisible: unread > 0,
+                              label: Text('$unread'),
+                              child: const Icon(Icons.notifications_outlined),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                      ),
+                drawer: useRail
+                    ? null
+                    : NavigationDrawer(
+                        selectedIndex: _selectedIndex,
+                        onDestinationSelected: (index) {
+                          setState(() => _selectedIndex = index);
+                          Navigator.of(context).pop();
+                        },
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 20, 16, 12),
+                            child: Row(
+                              children: [
+                                Icon(Icons.tips_and_updates_rounded,
+                                    color: colors.primary),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'IdeaNest',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.home_outlined),
+                            selectedIcon: Icon(Icons.home_rounded),
+                            label: Text('Home'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.move_to_inbox_outlined),
+                            selectedIcon: Icon(Icons.move_to_inbox_rounded),
+                            label: Text('Suggestion Box'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.dashboard_outlined),
+                            selectedIcon: Icon(Icons.dashboard_rounded),
+                            label: Text('Dashboard'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.explore_outlined),
+                            selectedIcon: Icon(Icons.explore_rounded),
+                            label: Text('Explore'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.bookmark_border_rounded),
+                            selectedIcon: Icon(Icons.bookmark_rounded),
+                            label: Text('Saved'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.campaign_outlined),
+                            selectedIcon: Icon(Icons.campaign_rounded),
+                            label: Text('Announcements'),
+                          ),
+                          NavigationDrawerDestination(
+                            icon: Badge(
+                              isLabelVisible: unread > 0,
+                              label: Text('$unread'),
+                              child: const Icon(Icons.notifications_outlined),
+                            ),
+                            selectedIcon: Badge(
+                              isLabelVisible: unread > 0,
+                              label: Text('$unread'),
+                              child: const Icon(Icons.notifications_rounded),
+                            ),
+                            label: const Text('Notifications'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.admin_panel_settings_outlined),
+                            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
+                            label: Text('Admin'),
+                          ),
+                          const NavigationDrawerDestination(
+                            icon: Icon(Icons.person_outline_rounded),
+                            selectedIcon: Icon(Icons.person_rounded),
+                            label: Text('Profile'),
+                          ),
+                        ],
+                      ),
                 body: SafeArea(
                   child: Row(
                     children: [
                       if (useRail) ...[
-                        NavigationRail(
-                          extended: extendedRail,
-                          selectedIndex: _selectedIndex,
-                          onDestinationSelected: (index) =>
-                              setState(() => _selectedIndex = index),
-                          leading: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Column(
-                              children: [
-                                if (extendedRail)
-                                  FilledButton.icon(
-                                    onPressed: () => showCreateIdeaDialog(
-                                      context,
-                                      _store,
-                                      authorName: userName,
-                                    ),
-                                    icon: const Icon(Icons.add_rounded),
-                                    label: const Text('New Idea'),
-                                  )
-                                else
-                                  FloatingActionButton.small(
-                                    elevation: 0,
-                                    onPressed: () => showCreateIdeaDialog(
-                                      context,
-                                      _store,
-                                      authorName: userName,
-                                    ),
-                                    tooltip: 'New Idea',
-                                    child: const Icon(Icons.add_rounded),
+                        SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: IntrinsicHeight(
+                              child: NavigationRail(
+                                extended: extendedRail,
+                                selectedIndex: _selectedIndex,
+                                onDestinationSelected: (index) =>
+                                    setState(() => _selectedIndex = index),
+                                leading: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 16),
+                                  child: Column(
+                                    children: [
+                                      if (extendedRail)
+                                        FilledButton.icon(
+                                          onPressed: () =>
+                                              showCreateIdeaDialog(
+                                            context,
+                                            _store,
+                                            authorName: userName,
+                                          ),
+                                          icon: const Icon(Icons.add_rounded),
+                                          label: const Text('New Idea'),
+                                        )
+                                      else
+                                        FloatingActionButton.small(
+                                          elevation: 0,
+                                          onPressed: () =>
+                                              showCreateIdeaDialog(
+                                            context,
+                                            _store,
+                                            authorName: userName,
+                                          ),
+                                          tooltip: 'New Idea',
+                                          child: const Icon(Icons.add_rounded),
+                                        ),
+                                    ],
                                   ),
-                              ],
+                                ),
+                                destinations: [
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.home_outlined),
+                                    selectedIcon: Icon(Icons.home_rounded),
+                                    label: Text('Home'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.move_to_inbox_outlined),
+                                    selectedIcon:
+                                        Icon(Icons.move_to_inbox_rounded),
+                                    label: Text('Suggest'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.dashboard_outlined),
+                                    selectedIcon: Icon(Icons.dashboard_rounded),
+                                    label: Text('Dashboard'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.explore_outlined),
+                                    selectedIcon: Icon(Icons.explore_rounded),
+                                    label: Text('Explore'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.bookmark_border_rounded),
+                                    selectedIcon: Icon(Icons.bookmark_rounded),
+                                    label: Text('Saved'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.campaign_outlined),
+                                    selectedIcon: Icon(Icons.campaign_rounded),
+                                    label: Text('Updates'),
+                                  ),
+                                  NavigationRailDestination(
+                                    icon: Badge(
+                                      isLabelVisible: unread > 0,
+                                      label: Text('$unread'),
+                                      child: const Icon(
+                                          Icons.notifications_outlined),
+                                    ),
+                                    selectedIcon: Badge(
+                                      isLabelVisible: unread > 0,
+                                      label: Text('$unread'),
+                                      child: const Icon(
+                                          Icons.notifications_rounded),
+                                    ),
+                                    label: const Text('Alerts'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon:
+                                        Icon(Icons.admin_panel_settings_outlined),
+                                    selectedIcon:
+                                        Icon(Icons.admin_panel_settings_rounded),
+                                    label: Text('Admin'),
+                                  ),
+                                  const NavigationRailDestination(
+                                    icon: Icon(Icons.person_outline_rounded),
+                                    selectedIcon: Icon(Icons.person_rounded),
+                                    label: Text('Profile'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          destinations: const [
-                            NavigationRailDestination(
-                              icon: Icon(Icons.home_outlined),
-                              selectedIcon: Icon(Icons.home_rounded),
-                              label: Text('Home'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.move_to_inbox_outlined),
-                              selectedIcon: Icon(Icons.move_to_inbox_rounded),
-                              label: Text('Suggest'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.dashboard_outlined),
-                              selectedIcon: Icon(Icons.dashboard_rounded),
-                              label: Text('Dashboard'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.explore_outlined),
-                              selectedIcon: Icon(Icons.explore_rounded),
-                              label: Text('Explore'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.bookmark_border_rounded),
-                              selectedIcon: Icon(Icons.bookmark_rounded),
-                              label: Text('Saved'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.campaign_outlined),
-                              selectedIcon: Icon(Icons.campaign_rounded),
-                              label: Text('Updates'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.admin_panel_settings_outlined),
-                              selectedIcon: Icon(Icons.admin_panel_settings_rounded),
-                              label: Text('Admin'),
-                            ),
-                            NavigationRailDestination(
-                              icon: Icon(Icons.person_outline_rounded),
-                              selectedIcon: Icon(Icons.person_rounded),
-                              label: Text('Workspace'),
-                            ),
-                          ],
                         ),
                         VerticalDivider(
                           width: 1,
@@ -244,11 +383,10 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                 bottomNavigationBar: useRail
                     ? null
                     : NavigationBar(
-                        selectedIndex: _selectedIndex,
-                        labelBehavior:
-                            NavigationDestinationLabelBehavior.onlyShowSelected,
-                        onDestinationSelected: (index) =>
-                            setState(() => _selectedIndex = index),
+                        selectedIndex: mobileSelected == -1 ? 0 : mobileSelected,
+                        onDestinationSelected: (idx) => setState(
+                          () => _selectedIndex = mobileIndices[idx],
+                        ),
                         destinations: const [
                           NavigationDestination(
                             icon: Icon(Icons.home_outlined),
@@ -266,29 +404,14 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             label: 'Dashboard',
                           ),
                           NavigationDestination(
-                            icon: Icon(Icons.explore_outlined),
-                            selectedIcon: Icon(Icons.explore_rounded),
-                            label: 'Explore',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.bookmark_border_rounded),
-                            selectedIcon: Icon(Icons.bookmark_rounded),
-                            label: 'Saved',
-                          ),
-                          NavigationDestination(
                             icon: Icon(Icons.campaign_outlined),
                             selectedIcon: Icon(Icons.campaign_rounded),
                             label: 'Updates',
                           ),
                           NavigationDestination(
-                            icon: Icon(Icons.admin_panel_settings_outlined),
-                            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
-                            label: 'Admin',
-                          ),
-                          NavigationDestination(
                             icon: Icon(Icons.person_outline_rounded),
                             selectedIcon: Icon(Icons.person_rounded),
-                            label: 'Workspace',
+                            label: 'Profile',
                           ),
                         ],
                       ),
