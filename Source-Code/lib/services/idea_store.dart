@@ -146,6 +146,15 @@ class IdeaStore extends ChangeNotifier {
       _ideas.where((idea) => idea.isBookmarked).toList();
 
   int get totalLikes => _ideas.fold(0, (sum, item) => sum + item.likes);
+  int get totalVotes => totalLikes;
+
+  List<Idea> sortIdeas(List<Idea> list, {bool byMostVoted = false}) {
+    final copy = List<Idea>.from(list);
+    if (byMostVoted) {
+      copy.sort((a, b) => b.likes.compareTo(a.likes));
+    }
+    return copy;
+  }
 
   void setCategory(IdeaCategory category) {
     if (_selectedCategory == category) return;
@@ -199,12 +208,18 @@ class IdeaStore extends ChangeNotifier {
     }
   }
 
-  void toggleLike(String id) {
+  void toggleLike(String id, {String userId = 'current_user'}) {
     final index = _ideas.indexWhere((i) => i.id == id);
     if (index == -1) return;
     final idea = _ideas[index];
     idea.isLiked = !idea.isLiked;
-    idea.likes += idea.isLiked ? 1 : -1;
+    if (idea.isLiked) {
+      idea.upvotedBy.add(userId);
+      idea.likes += 1;
+    } else {
+      idea.upvotedBy.remove(userId);
+      idea.likes = (idea.likes - 1).clamp(0, 1 << 30);
+    }
     notifyListeners();
   }
 

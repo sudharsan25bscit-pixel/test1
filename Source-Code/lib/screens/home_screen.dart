@@ -5,7 +5,7 @@ import '../services/idea_store.dart';
 import '../widgets/idea_card.dart';
 import '../widgets/idea_dialogs.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.store,
@@ -22,14 +22,24 @@ class HomeScreen extends StatelessWidget {
   final String userName;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _sortByMostVoted = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
     return ListenableBuilder(
-      listenable: store,
+      listenable: widget.store,
       builder: (context, _) {
-        final ideas = store.filteredIdeas;
+        final ideas = widget.store.sortIdeas(
+          widget.store.filteredIdeas,
+          byMostVoted: _sortByMostVoted,
+        );
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
@@ -62,19 +72,22 @@ class HomeScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              store.selectedCategory == IdeaCategory.all
-                                  ? 'Trending Ideas'
-                                  : '${store.selectedCategory.label} Ideas',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+                            Expanded(
+                              child: Text(
+                                widget.store.selectedCategory == IdeaCategory.all
+                                    ? 'Trending Ideas'
+                                    : '${widget.store.selectedCategory.label} Ideas',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                            Text(
-                              '${ideas.length} ${ideas.length == 1 ? 'idea' : 'ideas'}',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
+                            FilterChip(
+                              selected: _sortByMostVoted,
+                              avatar: const Icon(Icons.trending_up_rounded, size: 16),
+                              label: const Text('Most Voted'),
+                              onSelected: (v) =>
+                                  setState(() => _sortByMostVoted = v),
                             ),
                           ],
                         ),
@@ -134,11 +147,11 @@ class HomeScreen extends StatelessWidget {
                           final idea = ideas[index];
                           return IdeaCard(
                             idea: idea,
-                            onTap: () => showIdeaDetailDialog(context, idea, store),
-                            onLike: () => store.toggleLike(idea.id),
-                            onBookmark: () => store.toggleBookmark(idea.id),
-                            onEdit: () => showEditIdeaDialog(context, idea, store),
-                            onDelete: () => confirmDeleteIdea(context, idea, store),
+                            onTap: () => showIdeaDetailDialog(context, idea, widget.store),
+                            onLike: () => widget.store.toggleLike(idea.id),
+                            onBookmark: () => widget.store.toggleBookmark(idea.id),
+                            onEdit: () => showEditIdeaDialog(context, idea, widget.store),
+                            onDelete: () => confirmDeleteIdea(context, idea, widget.store),
                           );
                         },
                         childCount: ideas.length,
@@ -179,7 +192,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                'Welcome, $userName',
+                'Welcome, ${widget.userName}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -188,10 +201,10 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         IconButton.filledTonal(
-          tooltip: isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-          onPressed: onToggleTheme,
+          tooltip: widget.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+          onPressed: widget.onToggleTheme,
           icon: Icon(
-            isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            widget.isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
           ),
         ),
       ],
@@ -270,8 +283,8 @@ class HomeScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () => showCreateIdeaDialog(
                   context,
-                  store,
-                  authorName: userName,
+                  widget.store,
+                  authorName: widget.userName,
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
@@ -285,7 +298,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               OutlinedButton.icon(
-                onPressed: onNavigateExplore,
+                onPressed: widget.onNavigateExplore,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
                   side: BorderSide(color: Colors.white.withValues(alpha: 0.55)),
@@ -301,9 +314,9 @@ class HomeScreen extends StatelessWidget {
             spacing: 16,
             runSpacing: 10,
             children: [
-              _HeroStat(label: 'Ideas', value: '${store.allIdeas.length}'),
-              _HeroStat(label: 'Saved', value: '${store.savedIdeas.length}'),
-              _HeroStat(label: 'Appreciations', value: '${store.totalLikes}'),
+              _HeroStat(label: 'Ideas', value: '${widget.store.allIdeas.length}'),
+              _HeroStat(label: 'Saved', value: '${widget.store.savedIdeas.length}'),
+              _HeroStat(label: 'Votes', value: '${widget.store.totalVotes}'),
             ],
           ),
         ],
@@ -320,14 +333,14 @@ class HomeScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
-          onChanged: store.setSearchQuery,
+          onChanged: widget.store.setSearchQuery,
           decoration: InputDecoration(
             hintText: 'Search ideas, tags, or topics...',
             prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: store.searchQuery.isNotEmpty
+            suffixIcon: widget.store.searchQuery.isNotEmpty
                 ? IconButton(
                     icon: const Icon(Icons.clear_rounded),
-                    onPressed: () => store.setSearchQuery(''),
+                    onPressed: () => widget.store.setSearchQuery(''),
                   )
                 : null,
           ),
@@ -341,7 +354,7 @@ class HomeScreen extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final category = IdeaCategory.values[index];
-              final selected = store.selectedCategory == category;
+              final selected = widget.store.selectedCategory == category;
               return FilterChip(
                 selected: selected,
                 showCheckmark: false,
@@ -351,7 +364,7 @@ class HomeScreen extends StatelessWidget {
                   color: selected ? colors.onPrimaryContainer : category.color,
                 ),
                 label: Text(category.label),
-                onSelected: (_) => store.setCategory(category),
+                onSelected: (_) => widget.store.setCategory(category),
               );
             },
           ),

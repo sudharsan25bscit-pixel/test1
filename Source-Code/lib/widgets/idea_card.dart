@@ -38,31 +38,38 @@ class IdeaCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: catColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(idea.category.icon, size: 14, color: catColor),
-                        const SizedBox(width: 5),
-                        Text(
-                          idea.category.label,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: catColor,
-                            fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: catColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(idea.category.icon, size: 14, color: catColor),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              idea.category.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: catColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                     decoration: BoxDecoration(
                       color: idea.status.color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
@@ -208,30 +215,41 @@ class IdeaCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  InkWell(
-                    onTap: onLike,
+                  Material(
+                    color: idea.isLiked
+                        ? colors.primaryContainer
+                        : colors.surfaceContainerHighest.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(20),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            idea.isLiked
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: 18,
-                            color: idea.isLiked ? const Color(0xFFE11D48) : colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${idea.likes}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: idea.isLiked ? const Color(0xFFE11D48) : colors.onSurfaceVariant,
+                    child: InkWell(
+                      onTap: onLike,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              idea.isLiked
+                                  ? Icons.thumb_up_rounded
+                                  : Icons.thumb_up_outlined,
+                              size: 15,
+                              color: idea.isLiked
+                                  ? colors.primary
+                                  : colors.onSurfaceVariant,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              '${idea.likes}',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: idea.isLiked
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

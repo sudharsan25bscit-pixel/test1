@@ -405,5 +405,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 suggestion found'), findsOneWidget);
     });
+
+    testWidgets('Community voting system upvotes suggestions and sorts by most voted',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Voter User',
+        email: 'voter@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      // Scroll down to see the first card (Solar-Powered Micro Study Pods has 42 votes)
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+
+      expect(find.text('42'), findsOneWidget);
+
+      // Tap upvote on the first card -> increments from 42 to 43
+      await tester.tap(find.byIcon(Icons.thumb_up_outlined).first);
+      await tester.pumpAndSettle();
+      expect(find.text('43'), findsOneWidget);
+
+      // Tap again -> removes upvote (43 -> 42)
+      await tester.tap(find.byIcon(Icons.thumb_up_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text('42'), findsOneWidget);
+
+      // Scroll back up and enable Most Voted sort (61 votes first: Interactive Visual Algorithm Sandbox)
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 350));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Most Voted'));
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      expect(find.text('61'), findsOneWidget);
+    });
   });
 }

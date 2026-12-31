@@ -410,10 +410,14 @@ void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
                 onPressed: () => store.toggleLike(idea.id),
                 icon: Icon(
                   idea.isLiked
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
+                      ? Icons.thumb_up_rounded
+                      : Icons.thumb_up_outlined,
                 ),
-                label: Text('${idea.likes} Likes'),
+                label: Text(
+                  idea.isLiked
+                      ? 'Upvoted (${idea.likes})'
+                      : 'Upvote (${idea.likes})',
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),

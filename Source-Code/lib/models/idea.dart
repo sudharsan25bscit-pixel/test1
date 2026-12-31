@@ -82,8 +82,10 @@ class Idea {
     this.likes = 0,
     this.isLiked = false,
     this.isBookmarked = false,
+    Set<String>? upvotedBy,
     List<StatusEvent>? statusHistory,
-  }) : statusHistory = statusHistory ??
+  })  : upvotedBy = upvotedBy ?? {},
+        statusHistory = statusHistory ??
             [
               StatusEvent(
                 status: status,
@@ -103,5 +105,8 @@ class Idea {
   int likes;
   bool isLiked;
   bool isBookmarked;
+  final Set<String> upvotedBy;
   final List<StatusEvent> statusHistory;
+
+  bool hasUpvoted(String userId) => upvotedBy.contains(userId) || isLiked;
 }

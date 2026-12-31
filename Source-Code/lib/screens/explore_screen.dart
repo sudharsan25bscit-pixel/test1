@@ -21,6 +21,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   IdeaStatus? _status;
   IdeaDateFilter _dateFilter = IdeaDateFilter.allTime;
   DateTimeRange? _customDateRange;
+  bool _sortByMostVoted = false;
 
   @override
   void dispose() {
@@ -74,12 +75,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
-        final filtered = widget.store.searchSuggestions(
-          query: _localQuery,
-          category: _category,
-          status: _status,
-          dateFilter: _dateFilter,
-          customDateRange: _customDateRange,
+        final filtered = widget.store.sortIdeas(
+          widget.store.searchSuggestions(
+            query: _localQuery,
+            category: _category,
+            status: _status,
+            dateFilter: _dateFilter,
+            customDateRange: _customDateRange,
+          ),
+          byMostVoted: _sortByMostVoted,
         );
 
         return LayoutBuilder(
@@ -236,11 +240,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          '${filtered.length} ${filtered.length == 1 ? 'suggestion' : 'suggestions'} found',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${filtered.length} ${filtered.length == 1 ? 'suggestion' : 'suggestions'} found',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            FilterChip(
+                              selected: _sortByMostVoted,
+                              avatar: const Icon(Icons.trending_up_rounded,
+                                  size: 16),
+                              label: const Text('Most Voted'),
+                              onSelected: (v) =>
+                                  setState(() => _sortByMostVoted = v),
+                            ),
+                          ],
                         ),
                       ],
                     ),
