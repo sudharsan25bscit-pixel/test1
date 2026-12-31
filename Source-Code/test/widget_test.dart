@@ -240,12 +240,18 @@ void main() {
       expect(find.text('Tracking Status'), findsOneWidget);
       expect(find.text('Status Timeline'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Under Review'));
+      final underReviewChip = find.widgetWithText(ChoiceChip, 'Under Review');
+      await tester.ensureVisible(underReviewChip);
+      await tester.pumpAndSettle();
+      await tester.tap(underReviewChip);
       await tester.pumpAndSettle();
 
       expect(find.text('Under Review — Moved to Under Review'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Approved'));
+      final approvedChip = find.widgetWithText(ChoiceChip, 'Approved');
+      await tester.ensureVisible(approvedChip);
+      await tester.pumpAndSettle();
+      await tester.tap(approvedChip);
       await tester.pumpAndSettle();
 
       expect(find.text('Approved — Moved to Approved'), findsOneWidget);
@@ -270,11 +276,13 @@ void main() {
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
 
-      // View details of first suggestion
+      // View details of first suggestion on Suggestion Details page
       await tester.tap(find.text('Solar-Powered Micro Study Pods').first);
       await tester.pumpAndSettle();
-      expect(find.text('Close'), findsOneWidget);
-      await tester.tap(find.text('Close'));
+      expect(find.text('Suggestion Details'), findsOneWidget);
+      expect(find.text('Upvote (42 votes)'), findsOneWidget);
+      expect(find.text('Comments & Feedback (1)'), findsOneWidget);
+      await tester.pageBack();
       await tester.pumpAndSettle();
 
       // Edit first suggestion
