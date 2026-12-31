@@ -127,6 +127,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
             AdminPanelScreen(
               store: _store,
               authService: _authService,
+              announcementStore: _announcementStore,
             ),
             ProfileScreen(
               store: _store,

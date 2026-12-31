@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
+import '../services/announcement_store.dart';
 import '../services/auth_service.dart';
 import '../services/idea_store.dart';
+import '../services/report_service.dart';
 import '../widgets/idea_dialogs.dart';
 
 class AdminPanelScreen extends StatefulWidget {
@@ -10,10 +13,12 @@ class AdminPanelScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.authService,
+    required this.announcementStore,
   });
 
   final IdeaStore store;
   final AuthService authService;
+  final AnnouncementStore announcementStore;
 
   @override
   State<AdminPanelScreen> createState() => _AdminPanelScreenState();
@@ -30,7 +35,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     final colors = theme.colorScheme;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.store, widget.authService]),
+      listenable: Listenable.merge([
+        widget.store,
+        widget.authService,
+        widget.announcementStore,
+      ]),
       builder: (context, _) {
         final adminName = widget.authService.currentUser?.name ?? 'Admin';
         return LayoutBuilder(
@@ -97,6 +106,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                               icon: Icon(Icons.manage_accounts_outlined),
                               label: Text('Manage Users'),
                             ),
+                            ButtonSegment(
+                              value: 2,
+                              icon: Icon(Icons.assessment_outlined),
+                              label: Text('Reports'),
+                            ),
                           ],
                           selected: {_selectedSection},
                           onSelectionChanged: (sel) =>
@@ -105,16 +119,20 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         const SizedBox(height: 18),
                         if (_selectedSection == 0)
                           _buildReviewControls(theme, colors)
+                        else if (_selectedSection == 1)
+                          _buildUserSummary(theme, colors)
                         else
-                          _buildUserSummary(theme, colors),
+                          _buildReportsHeader(theme, colors),
                       ],
                     ),
                   ),
                 ),
                 if (_selectedSection == 0)
                   _buildSuggestionReviewSliver(isWide, adminName)
+                else if (_selectedSection == 1)
+                  _buildUsersSliver(isWide)
                 else
-                  _buildUsersSliver(isWide),
+                  _buildReportsSliver(isWide),
               ],
             );
           },
@@ -417,6 +435,256 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildReportsHeader(ThemeData theme, ColorScheme colors) {
+    final total = widget.store.totalSuggestions;
+    final approvalRate = total == 0
+        ? 0
+        : ((widget.store.approvedCount / total) * 100).round();
+    final totalComments = widget.store.allIdeas.fold<int>(
+      0,
+      (sum, idea) => sum + idea.comments.length,
+    );
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        _UserStatPill(
+          label: 'Suggestions',
+          value: '$total',
+          color: colors.primary,
+        ),
+        _UserStatPill(
+          label: 'Approval Rate',
+          value: '$approvalRate%',
+          color: const Color(0xFF10B981),
+        ),
+        _UserStatPill(
+          label: 'Votes',
+          value: '${widget.store.totalVotes}',
+          color: const Color(0xFF0EA5E9),
+        ),
+        _UserStatPill(
+          label: 'Comments',
+          value: '$totalComments',
+          color: const Color(0xFFF59E0B),
+        ),
+        _UserStatPill(
+          label: 'Announcements',
+          value: '${widget.announcementStore.announcements.length}',
+          color: const Color(0xFF8B5CF6),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _exportReport({
+    required String fileName,
+    required String content,
+    required String label,
+  }) async {
+    Clipboard.setData(ClipboardData(text: content));
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.download_done_rounded,
+                  color: Theme.of(dialogContext).colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(child: Text('$label Ready ($fileName)')),
+            ],
+          ),
+          content: SizedBox(
+            width: 520,
+            height: 320,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Report copied to clipboard and ready for export:',
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(dialogContext)
+                          .colorScheme
+                          .surfaceContainerHighest
+                          .withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: SingleChildScrollView(
+                      child: SelectableText(
+                        content,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: content));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Copied $fileName to clipboard!')),
+                );
+              },
+              icon: const Icon(Icons.copy_rounded),
+              label: const Text('Copy Again'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Done'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildReportsSliver(bool isWide) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(
+        isWide ? 32 : 20,
+        4,
+        isWide ? 32 : 20,
+        32,
+      ),
+      sliver: SliverList(
+        delegate: SliverChildListDelegate([
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Download Statistics & Reports',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Generate and export structured CSV suggestion data or a full community summary report.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () {
+                          final csv =
+                              ReportService.generateSuggestionsCsv(widget.store);
+                          _exportReport(
+                            fileName: 'ideanest_suggestions_report.csv',
+                            content: csv,
+                            label: 'Suggestions CSV',
+                          );
+                        },
+                        icon: const Icon(Icons.table_chart_outlined),
+                        label: const Text('Download Suggestions CSV'),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: () {
+                          final report = ReportService.generateCommunityReport(
+                            ideaStore: widget.store,
+                            authService: widget.authService,
+                            announcementStore: widget.announcementStore,
+                          );
+                          _exportReport(
+                            fileName: 'ideanest_community_report.md',
+                            content: report,
+                            label: 'Community Report',
+                          );
+                        },
+                        icon: const Icon(Icons.summarize_outlined),
+                        label: const Text('Download Community Report'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Category Statistics',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...IdeaCategory.values
+                      .where((c) => c != IdeaCategory.all)
+                      .map((cat) {
+                    final catIdeas = widget.store.allIdeas
+                        .where((i) => i.category == cat)
+                        .toList();
+                    final catVotes =
+                        catIdeas.fold<int>(0, (sum, i) => sum + i.likes);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          Icon(cat.icon, size: 18, color: cat.color),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              cat.label,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${catIdeas.length} ideas • $catVotes votes',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:rainwater_calculator/services/app_database.dart';
 import 'package:rainwater_calculator/services/auth_service.dart';
 import 'package:rainwater_calculator/services/idea_store.dart';
 import 'package:rainwater_calculator/services/notification_store.dart';
+import 'package:rainwater_calculator/services/report_service.dart';
 
 void main() {
   setUp(() {
@@ -765,6 +766,72 @@ void main() {
       expect(
         AppDatabase.verifyEnvelope('{"payload":"[]","checksum":"tampered"}'),
         isFalse,
+      );
+    });
+
+    test('ReportService generates CSV and Community Summary reports', () async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Report Admin',
+        email: 'report@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      final ideas = IdeaStore();
+      final announcements = AnnouncementStore();
+
+      final csv = ReportService.generateSuggestionsCsv(ideas);
+      expect(csv, contains('ID,Title,Category,Status,Author,Votes,Comments'));
+      expect(csv, contains('Solar-Powered Micro Study Pods'));
+
+      final summary = ReportService.generateCommunityReport(
+        ideaStore: ideas,
+        authService: auth,
+        announcementStore: announcements,
+      );
+      expect(summary, contains('# IdeaNest Community & Suggestions Report'));
+      expect(summary, contains('Total Suggestions: 6'));
+      expect(summary, contains('Category Breakdown'));
+      expect(summary, contains('Total Registered Users: 1'));
+    });
+
+    testWidgets('Admin Panel Reports tab displays statistics and downloads reports',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Admin Reporter',
+        email: 'reporter@ideanest.app',
+        password: 'StrongPass1!',
+        role: UserRole.admin,
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.admin_panel_settings_outlined));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Reports'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Download Statistics & Reports'), findsOneWidget);
+      expect(find.text('Category Statistics'), findsOneWidget);
+
+      await tester.tap(find.text('Download Suggestions CSV'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Suggestions CSV Ready (ideanest_suggestions_report.csv)'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Download Community Report'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Community Report Ready (ideanest_community_report.md)'),
+        findsOneWidget,
       );
     });
 
