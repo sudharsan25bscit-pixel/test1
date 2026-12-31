@@ -1,49 +1,180 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/calculator_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'screens/explore_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/saved_screen.dart';
+import 'services/idea_store.dart';
 import 'theme/app_theme.dart';
+import 'widgets/idea_dialogs.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key});
+class IdeaNestApp extends StatefulWidget {
+  const IdeaNestApp({super.key});
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<IdeaNestApp> createState() => _IdeaNestAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
-  final ThemeMode _themeMode = ThemeMode.system;
+class _IdeaNestAppState extends State<IdeaNestApp> {
+  final IdeaStore _store = IdeaStore();
+  ThemeMode _themeMode = ThemeMode.light;
   int _selectedIndex = 0;
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+  }
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
-    ];
-
     return MaterialApp(
-      title: 'RainWater Calculator',
+      title: 'IdeaNest',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
-      home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: destinations),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
-          ],
-        ),
+      home: Builder(
+        builder: (context) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final destinations = <Widget>[
+            HomeScreen(
+              store: _store,
+              isDarkMode: isDark,
+              onToggleTheme: _toggleTheme,
+              onNavigateExplore: () => setState(() => _selectedIndex = 1),
+            ),
+            ExploreScreen(store: _store),
+            SavedScreen(store: _store),
+            ProfileScreen(
+              store: _store,
+              themeMode: _themeMode,
+              onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+            ),
+          ];
+
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final useRail = constraints.maxWidth >= 640;
+              final extendedRail = constraints.maxWidth >= 1024;
+              final colors = Theme.of(context).colorScheme;
+
+              return Scaffold(
+                body: SafeArea(
+                  child: Row(
+                    children: [
+                      if (useRail) ...[
+                        NavigationRail(
+                          extended: extendedRail,
+                          selectedIndex: _selectedIndex,
+                          onDestinationSelected: (index) =>
+                              setState(() => _selectedIndex = index),
+                          leading: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Column(
+                              children: [
+                                if (extendedRail)
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        showCreateIdeaDialog(context, _store),
+                                    icon: const Icon(Icons.add_rounded),
+                                    label: const Text('New Idea'),
+                                  )
+                                else
+                                  FloatingActionButton.small(
+                                    elevation: 0,
+                                    onPressed: () =>
+                                        showCreateIdeaDialog(context, _store),
+                                    tooltip: 'New Idea',
+                                    child: const Icon(Icons.add_rounded),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          destinations: const [
+                            NavigationRailDestination(
+                              icon: Icon(Icons.home_outlined),
+                              selectedIcon: Icon(Icons.home_rounded),
+                              label: Text('Home'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.explore_outlined),
+                              selectedIcon: Icon(Icons.explore_rounded),
+                              label: Text('Explore'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.bookmark_border_rounded),
+                              selectedIcon: Icon(Icons.bookmark_rounded),
+                              label: Text('Saved'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.person_outline_rounded),
+                              selectedIcon: Icon(Icons.person_rounded),
+                              label: Text('Workspace'),
+                            ),
+                          ],
+                        ),
+                        VerticalDivider(
+                          width: 1,
+                          color: colors.outlineVariant.withValues(alpha: 0.4),
+                        ),
+                      ],
+                      Expanded(
+                        child: IndexedStack(
+                          index: _selectedIndex,
+                          children: destinations,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                floatingActionButton: useRail
+                    ? null
+                    : FloatingActionButton.extended(
+                        onPressed: () => showCreateIdeaDialog(context, _store),
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text('New Idea'),
+                      ),
+                bottomNavigationBar: useRail
+                    ? null
+                    : NavigationBar(
+                        selectedIndex: _selectedIndex,
+                        onDestinationSelected: (index) =>
+                            setState(() => _selectedIndex = index),
+                        destinations: const [
+                          NavigationDestination(
+                            icon: Icon(Icons.home_outlined),
+                            selectedIcon: Icon(Icons.home_rounded),
+                            label: 'Home',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.explore_outlined),
+                            selectedIcon: Icon(Icons.explore_rounded),
+                            label: 'Explore',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.bookmark_border_rounded),
+                            selectedIcon: Icon(Icons.bookmark_rounded),
+                            label: 'Saved',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.person_outline_rounded),
+                            selectedIcon: Icon(Icons.person_rounded),
+                            label: 'Workspace',
+                          ),
+                        ],
+                      ),
+              );
+            },
+          );
+        },
       ),
     );
   }
