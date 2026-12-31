@@ -13,6 +13,7 @@ class IdeaStore extends ChangeNotifier {
       tags: ['Solar', 'Campus', 'Hardware'],
       author: 'Aarav M.',
       createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+      status: IdeaStatus.approved,
       likes: 42,
       isBookmarked: true,
     ),
@@ -25,6 +26,7 @@ class IdeaStore extends ChangeNotifier {
       tags: ['Workflow', 'Focus', 'AI'],
       author: 'Maya K.',
       createdAt: DateTime.now().subtract(const Duration(hours: 8)),
+      status: IdeaStatus.pending,
       likes: 37,
     ),
     Idea(
@@ -36,6 +38,7 @@ class IdeaStore extends ChangeNotifier {
       tags: ['UI/UX', 'Prototyping', 'Flutter'],
       author: 'Liam R.',
       createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      status: IdeaStatus.approved,
       likes: 54,
       isBookmarked: true,
     ),
@@ -48,6 +51,7 @@ class IdeaStore extends ChangeNotifier {
       tags: ['Offline', 'Mesh', 'Privacy'],
       author: 'Nisha P.',
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
+      status: IdeaStatus.pending,
       likes: 29,
     ),
     Idea(
@@ -59,6 +63,7 @@ class IdeaStore extends ChangeNotifier {
       tags: ['CS', 'Visual', 'Learning'],
       author: 'Ethan T.',
       createdAt: DateTime.now().subtract(const Duration(days: 3)),
+      status: IdeaStatus.approved,
       likes: 61,
     ),
     Idea(
@@ -70,7 +75,8 @@ class IdeaStore extends ChangeNotifier {
       tags: ['Community', 'Food', 'Impact'],
       author: 'Sofia L.',
       createdAt: DateTime.now().subtract(const Duration(days: 4)),
-      likes: 48,
+      status: IdeaStatus.rejected,
+      likes: 12,
     ),
   ];
 
@@ -81,6 +87,19 @@ class IdeaStore extends ChangeNotifier {
 
   IdeaCategory get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
+
+  int get totalSuggestions => _ideas.length;
+  int get pendingCount =>
+      _ideas.where((i) => i.status == IdeaStatus.pending).length;
+  int get approvedCount =>
+      _ideas.where((i) => i.status == IdeaStatus.approved).length;
+  int get rejectedCount =>
+      _ideas.where((i) => i.status == IdeaStatus.rejected).length;
+
+  List<Idea> ideasByStatus(IdeaStatus? status) {
+    if (status == null) return allIdeas;
+    return _ideas.where((i) => i.status == status).toList();
+  }
 
   List<Idea> get filteredIdeas {
     final q = _searchQuery.trim().toLowerCase();
@@ -109,6 +128,14 @@ class IdeaStore extends ChangeNotifier {
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
     _searchQuery = query;
+    notifyListeners();
+  }
+
+  void updateStatus(String id, IdeaStatus status) {
+    final index = _ideas.indexWhere((i) => i.id == id);
+    if (index == -1) return;
+    if (_ideas[index].status == status) return;
+    _ideas[index].status = status;
     notifyListeners();
   }
 
@@ -145,6 +172,7 @@ class IdeaStore extends ChangeNotifier {
         tags: tags.isEmpty ? [category.label] : tags,
         author: author,
         createdAt: DateTime.now(),
+        status: IdeaStatus.pending,
         likes: 1,
         isLiked: true,
         isBookmarked: false,

@@ -15,6 +15,18 @@ enum IdeaCategory {
   final Color color;
 }
 
+enum IdeaStatus {
+  pending('Pending', Icons.hourglass_top_rounded, Color(0xFFF59E0B)),
+  approved('Approved', Icons.check_circle_rounded, Color(0xFF10B981)),
+  rejected('Rejected', Icons.cancel_rounded, Color(0xFFE11D48));
+
+  const IdeaStatus(this.label, this.icon, this.color);
+
+  final String label;
+  final IconData icon;
+  final Color color;
+}
+
 class Idea {
   Idea({
     required this.id,
@@ -24,6 +36,7 @@ class Idea {
     required this.tags,
     required this.author,
     required this.createdAt,
+    this.status = IdeaStatus.pending,
     this.likes = 0,
     this.isLiked = false,
     this.isBookmarked = false,
@@ -36,6 +49,7 @@ class Idea {
   final List<String> tags;
   final String author;
   final DateTime createdAt;
+  IdeaStatus status;
   int likes;
   bool isLiked;
   bool isBookmarked;

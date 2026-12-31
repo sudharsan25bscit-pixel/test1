@@ -135,5 +135,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Gesture-Driven 3D UI Wireframer'), findsOneWidget);
     });
+
+    testWidgets('Dashboard displays total, pending, approved, and rejected counts',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Dashboard Tester',
+        email: 'dash@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Total Suggestions'), findsOneWidget);
+      expect(find.text('Pending Ideas'), findsOneWidget);
+      expect(find.text('Approved Suggestions'), findsOneWidget);
+      expect(find.text('Rejected Suggestions'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+    });
   });
 }

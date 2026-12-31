@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/auth_screen.dart';
+import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
@@ -82,8 +83,12 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
               store: _store,
               isDarkMode: isDark,
               onToggleTheme: _toggleTheme,
-              onNavigateExplore: () => setState(() => _selectedIndex = 1),
+              onNavigateExplore: () => setState(() => _selectedIndex = 2),
               userName: userName,
+            ),
+            DashboardScreen(
+              store: _store,
+              authorName: userName,
             ),
             ExploreScreen(store: _store),
             SavedScreen(store: _store),
@@ -146,6 +151,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                               label: Text('Home'),
                             ),
                             NavigationRailDestination(
+                              icon: Icon(Icons.dashboard_outlined),
+                              selectedIcon: Icon(Icons.dashboard_rounded),
+                              label: Text('Dashboard'),
+                            ),
+                            NavigationRailDestination(
                               icon: Icon(Icons.explore_outlined),
                               selectedIcon: Icon(Icons.explore_rounded),
                               label: Text('Explore'),
@@ -198,6 +208,11 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             icon: Icon(Icons.home_outlined),
                             selectedIcon: Icon(Icons.home_rounded),
                             label: 'Home',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.dashboard_outlined),
+                            selectedIcon: Icon(Icons.dashboard_rounded),
+                            label: 'Dashboard',
                           ),
                           NavigationDestination(
                             icon: Icon(Icons.explore_outlined),

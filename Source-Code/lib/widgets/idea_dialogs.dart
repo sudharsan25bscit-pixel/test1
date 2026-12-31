@@ -203,11 +203,11 @@ void showIdeaDetailDialog(BuildContext context, Idea idea, IdeaStore store) {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Icon(Icons.person_outline_rounded,
-                            size: 18, color: colors.onSurfaceVariant),
+                        Icon(idea.status.icon,
+                            size: 18, color: idea.status.color),
                         const SizedBox(width: 6),
                         Text(
-                          'Created by ${idea.author}',
+                          '${idea.status.label} • Created by ${idea.author}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
