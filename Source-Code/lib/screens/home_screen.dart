@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
 import '../services/idea_store.dart';
+import '../services/notification_store.dart';
 import '../widgets/idea_card.dart';
 import '../widgets/idea_dialogs.dart';
+import '../widgets/notifications_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.store,
+    required this.notificationStore,
     required this.isDarkMode,
     required this.onToggleTheme,
     required this.onNavigateExplore,
@@ -16,6 +19,7 @@ class HomeScreen extends StatefulWidget {
   });
 
   final IdeaStore store;
+  final NotificationStore notificationStore;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final VoidCallback onNavigateExplore;
@@ -200,6 +204,26 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+        ListenableBuilder(
+          listenable: widget.notificationStore,
+          builder: (context, _) {
+            final unread = widget.notificationStore.unreadCount;
+            return IconButton.filledTonal(
+              tooltip: 'Notifications',
+              onPressed: () => showNotificationsDialog(
+                context,
+                widget.notificationStore,
+                widget.store,
+              ),
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(Icons.notifications_outlined),
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
         IconButton.filledTonal(
           tooltip: widget.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
           onPressed: widget.onToggleTheme,

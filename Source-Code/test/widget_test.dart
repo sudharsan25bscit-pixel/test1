@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/models/idea.dart';
 import 'package:rainwater_calculator/services/auth_service.dart';
+import 'package:rainwater_calculator/services/idea_store.dart';
+import 'package:rainwater_calculator/services/notification_store.dart';
 
 void main() {
   setUp(() {
@@ -445,6 +448,89 @@ void main() {
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
       expect(find.text('61'), findsOneWidget);
+    });
+
+    test('NotificationStore records submission, approval, rejection, and update events', () {
+      final notifStore = NotificationStore();
+      final ideaStore = IdeaStore(notificationStore: notifStore);
+
+      ideaStore.addIdea(
+        title: 'Solar Bike Rack',
+        description: 'A solar-powered smart bike rack for campus.',
+        category: IdeaCategory.environment,
+        tags: ['Solar'],
+      );
+      expect(notifStore.unreadCount, 1);
+      expect(notifStore.notifications.first.type, NotificationType.submission);
+
+      final id = ideaStore.allIdeas.first.id;
+      ideaStore.updateIdea(
+        id: id,
+        title: 'Solar Bike Rack v2',
+        description: 'Updated description for solar-powered smart bike rack.',
+        category: IdeaCategory.environment,
+        tags: ['Solar'],
+      );
+      expect(notifStore.unreadCount, 2);
+      expect(notifStore.notifications.first.type, NotificationType.update);
+
+      ideaStore.updateStatus(id, IdeaStatus.approved);
+      expect(notifStore.unreadCount, 3);
+      expect(notifStore.notifications.first.type, NotificationType.approval);
+
+      ideaStore.updateStatus(id, IdeaStatus.rejected);
+      expect(notifStore.unreadCount, 4);
+      expect(notifStore.notifications.first.type, NotificationType.rejection);
+
+      notifStore.markAllAsRead();
+      expect(notifStore.unreadCount, 0);
+    });
+
+    testWidgets('Notifications bell displays unread badge and opens notification center',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Notif User',
+        email: 'notif@ideanest.app',
+        password: 'StrongPass1!',
+      );
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      // Submit a new suggestion to trigger a Submission notification
+      await tester.tap(find.byIcon(Icons.move_to_inbox_outlined));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Suggestion Title'),
+        'Smart Compost Bin',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Description'),
+        'Automated compost bin with fill-level alerts for campus.',
+      );
+      final submitBtn = find.widgetWithText(FilledButton, 'Submit Suggestion');
+      await tester.ensureVisible(submitBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      // Navigate back to Home and open Notifications
+      await tester.tap(find.byIcon(Icons.home_outlined));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.notifications_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Suggestion Submitted'), findsOneWidget);
+      expect(find.text('Mark all read'), findsOneWidget);
+
+      await tester.tap(find.text('Mark all read'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mark all read'), findsNothing);
     });
   });
 }

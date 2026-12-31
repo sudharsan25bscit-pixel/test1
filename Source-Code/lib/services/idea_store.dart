@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
+import 'notification_store.dart';
 
 class IdeaStore extends ChangeNotifier {
+  IdeaStore({this.notificationStore});
+
+  final NotificationStore? notificationStore;
   final List<Idea> _ideas = [
     Idea(
       id: '1',
@@ -180,6 +184,18 @@ class IdeaStore extends ChangeNotifier {
             note: note ?? 'Moved to ${status.label}',
           ),
         );
+    final idea = _ideas[index];
+    final notifType = switch (status) {
+      IdeaStatus.approved => NotificationType.approval,
+      IdeaStatus.rejected => NotificationType.rejection,
+      IdeaStatus.pending || IdeaStatus.underReview => NotificationType.update,
+    };
+    notificationStore?.addNotification(
+      title: 'Suggestion ${status.label}',
+      message: '"${idea.title}" is now ${status.label}.',
+      type: notifType,
+      ideaId: idea.id,
+    );
     notifyListeners();
   }
 
@@ -197,6 +213,12 @@ class IdeaStore extends ChangeNotifier {
     idea.description = description.trim();
     idea.category = category;
     idea.tags = tags.isEmpty ? [category.label] : tags;
+    notificationStore?.addNotification(
+      title: 'Suggestion Updated',
+      message: 'Changes to "${idea.title}" were saved.',
+      type: NotificationType.update,
+      ideaId: idea.id,
+    );
     notifyListeners();
   }
 
@@ -237,11 +259,13 @@ class IdeaStore extends ChangeNotifier {
     required List<String> tags,
     String author = 'You',
   }) {
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    final trimmedTitle = title.trim();
     _ideas.insert(
       0,
       Idea(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        title: title.trim(),
+        id: id,
+        title: trimmedTitle,
         description: description.trim(),
         category: category,
         tags: tags.isEmpty ? [category.label] : tags,
@@ -252,6 +276,12 @@ class IdeaStore extends ChangeNotifier {
         isLiked: true,
         isBookmarked: false,
       ),
+    );
+    notificationStore?.addNotification(
+      title: 'Suggestion Submitted',
+      message: '"$trimmedTitle" was submitted to IdeaNest.',
+      type: NotificationType.submission,
+      ideaId: id,
     );
     notifyListeners();
   }

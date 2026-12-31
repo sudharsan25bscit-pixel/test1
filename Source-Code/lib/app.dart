@@ -10,6 +10,7 @@ import 'screens/saved_screen.dart';
 import 'screens/suggestion_box_screen.dart';
 import 'services/auth_service.dart';
 import 'services/idea_store.dart';
+import 'services/notification_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/idea_dialogs.dart';
 
@@ -23,7 +24,9 @@ class IdeaNestApp extends StatefulWidget {
 }
 
 class _IdeaNestAppState extends State<IdeaNestApp> {
-  final IdeaStore _store = IdeaStore();
+  final NotificationStore _notificationStore = NotificationStore();
+  late final IdeaStore _store =
+      IdeaStore(notificationStore: _notificationStore);
   late final AuthService _authService;
   late final bool _ownsAuthService;
   ThemeMode _themeMode = ThemeMode.light;
@@ -47,6 +50,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
   @override
   void dispose() {
     _store.dispose();
+    _notificationStore.dispose();
     if (_ownsAuthService) {
       _authService.dispose();
     }
@@ -83,6 +87,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
           final destinations = <Widget>[
             HomeScreen(
               store: _store,
+              notificationStore: _notificationStore,
               isDarkMode: isDark,
               onToggleTheme: _toggleTheme,
               onNavigateExplore: () => setState(() => _selectedIndex = 3),
