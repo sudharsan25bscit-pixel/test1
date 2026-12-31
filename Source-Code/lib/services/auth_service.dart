@@ -141,8 +141,14 @@ class AuthService extends ChangeNotifier {
 
   UserAccount? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
+  bool get isAdmin => _currentUser?.role == UserRole.admin;
   bool get isInitialized => _initialized;
   List<UserAccount> get allUsers => List.unmodifiable(_usersByEmail.values);
+
+  bool canManageIdea(String authorName) {
+    if (!isAuthenticated) return false;
+    return isAdmin || _currentUser!.name == authorName;
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;

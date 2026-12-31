@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
 import '../services/idea_store.dart';
+import '../services/input_validator.dart';
 import '../widgets/idea_dialogs.dart';
 
 class SuggestionBoxScreen extends StatefulWidget {
@@ -40,11 +41,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final tags = _tagsController.text
-        .split(',')
-        .map((t) => t.trim())
-        .where((t) => t.isNotEmpty)
-        .toList();
+    final tags = InputValidator.sanitizeTags(_tagsController.text);
 
     widget.store.addIdea(
       title: _titleController.text,
@@ -208,14 +205,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
                   hintText: 'e.g. Community Solar Charging Bench',
                   prefixIcon: Icon(Icons.title_rounded),
                 ),
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (trimmed.isEmpty) return 'Please enter a suggestion title';
-                  if (trimmed.length < 3) {
-                    return 'Title must be at least 3 characters';
-                  }
-                  return null;
-                },
+                validator: InputValidator.validateTitle,
               ),
               const SizedBox(height: 16),
               Text(
@@ -252,16 +242,7 @@ class _SuggestionBoxScreenState extends State<SuggestionBoxScreen> {
                       'Describe your idea, who it helps, and how it could work...',
                   alignLabelWithHint: true,
                 ),
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (trimmed.isEmpty) {
-                    return 'Please enter a description';
-                  }
-                  if (trimmed.length < 10) {
-                    return 'Description must be at least 10 characters';
-                  }
-                  return null;
-                },
+                validator: InputValidator.validateDescription,
               ),
               const SizedBox(height: 16),
               TextFormField(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/idea.dart';
 import '../screens/suggestion_detail_screen.dart';
 import '../services/idea_store.dart';
+import '../services/input_validator.dart';
 
 Future<void> showCreateIdeaDialog(
   BuildContext context,
@@ -85,9 +86,7 @@ Future<void> _showIdeaFormDialog({
                           labelText: 'Idea Title',
                           hintText: 'e.g. Smart Campus Bike Share',
                         ),
-                        validator: (v) => (v == null || v.trim().length < 3)
-                            ? 'Please enter at least 3 characters'
-                            : null,
+                        validator: InputValidator.validateTitle,
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
@@ -98,9 +97,7 @@ Future<void> _showIdeaFormDialog({
                           hintText:
                               'What problem does it solve and how does it work?',
                         ),
-                        validator: (v) => (v == null || v.trim().length < 10)
-                            ? 'Please enter at least 10 characters'
-                            : null,
+                        validator: InputValidator.validateDescription,
                       ),
                       const SizedBox(height: 14),
                       Text(
@@ -145,11 +142,7 @@ Future<void> _showIdeaFormDialog({
               FilledButton.icon(
                 onPressed: () {
                   if (!formKey.currentState!.validate()) return;
-                  final tags = tagsController.text
-                      .split(',')
-                      .map((e) => e.trim())
-                      .where((e) => e.isNotEmpty)
-                      .toList();
+                  final tags = InputValidator.sanitizeTags(tagsController.text);
                   if (isEditing) {
                     store.updateIdea(
                       id: existingIdea.id,

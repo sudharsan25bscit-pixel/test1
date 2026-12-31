@@ -93,6 +93,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
           }
 
           final userName = _authService.currentUser?.name ?? 'Creator';
+          final isAdmin = _authService.isAdmin;
           _store.activeUserName = userName;
           final unread = _notificationStore.unreadCount;
 
@@ -124,11 +125,12 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
               notificationStore: _notificationStore,
               ideaStore: _store,
             ),
-            AdminPanelScreen(
-              store: _store,
-              authService: _authService,
-              announcementStore: _announcementStore,
-            ),
+            if (isAdmin)
+              AdminPanelScreen(
+                store: _store,
+                authService: _authService,
+                announcementStore: _announcementStore,
+              ),
             ProfileScreen(
               store: _store,
               authService: _authService,
@@ -137,9 +139,13 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
             ),
           ];
 
+          final safeSelectedIndex =
+              _selectedIndex >= destinations.length ? 0 : _selectedIndex;
+
           // Mobile bottom bar maps 5 primary tabs to full destination indices
-          const mobileIndices = [0, 1, 2, 5, 8];
-          final mobileSelected = mobileIndices.indexOf(_selectedIndex);
+          final profileIndex = destinations.length - 1;
+          final mobileIndices = [0, 1, 2, 5, profileIndex];
+          final mobileSelected = mobileIndices.indexOf(safeSelectedIndex);
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -168,7 +174,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                 drawer: useRail
                     ? null
                     : NavigationDrawer(
-                        selectedIndex: _selectedIndex,
+                        selectedIndex: safeSelectedIndex,
                         onDestinationSelected: (index) {
                           setState(() => _selectedIndex = index);
                           Navigator.of(context).pop();
@@ -234,11 +240,13 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             ),
                             label: const Text('Notifications'),
                           ),
-                          const NavigationDrawerDestination(
-                            icon: Icon(Icons.admin_panel_settings_outlined),
-                            selectedIcon: Icon(Icons.admin_panel_settings_rounded),
-                            label: Text('Admin'),
-                          ),
+                          if (isAdmin)
+                            const NavigationDrawerDestination(
+                              icon: Icon(Icons.admin_panel_settings_outlined),
+                              selectedIcon:
+                                  Icon(Icons.admin_panel_settings_rounded),
+                              label: Text('Admin'),
+                            ),
                           const NavigationDrawerDestination(
                             icon: Icon(Icons.person_outline_rounded),
                             selectedIcon: Icon(Icons.person_rounded),
@@ -258,7 +266,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                             child: IntrinsicHeight(
                               child: NavigationRail(
                                 extended: extendedRail,
-                                selectedIndex: _selectedIndex,
+                                selectedIndex: safeSelectedIndex,
                                 onDestinationSelected: (index) =>
                                     setState(() => _selectedIndex = index),
                                 leading: Padding(
@@ -339,13 +347,14 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                                     ),
                                     label: const Text('Alerts'),
                                   ),
-                                  const NavigationRailDestination(
-                                    icon:
-                                        Icon(Icons.admin_panel_settings_outlined),
-                                    selectedIcon:
-                                        Icon(Icons.admin_panel_settings_rounded),
-                                    label: Text('Admin'),
-                                  ),
+                                  if (isAdmin)
+                                    const NavigationRailDestination(
+                                      icon: Icon(
+                                          Icons.admin_panel_settings_outlined),
+                                      selectedIcon: Icon(
+                                          Icons.admin_panel_settings_rounded),
+                                      label: Text('Admin'),
+                                    ),
                                   const NavigationRailDestination(
                                     icon: Icon(Icons.person_outline_rounded),
                                     selectedIcon: Icon(Icons.person_rounded),
@@ -363,7 +372,7 @@ class _IdeaNestAppState extends State<IdeaNestApp> {
                       ],
                       Expanded(
                         child: IndexedStack(
-                          index: _selectedIndex,
+                          index: safeSelectedIndex,
                           children: destinations,
                         ),
                       ),

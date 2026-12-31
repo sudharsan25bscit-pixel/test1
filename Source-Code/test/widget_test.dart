@@ -4,10 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/models/idea.dart';
+import 'package:rainwater_calculator/screens/admin_panel_screen.dart';
 import 'package:rainwater_calculator/services/announcement_store.dart';
 import 'package:rainwater_calculator/services/app_database.dart';
 import 'package:rainwater_calculator/services/auth_service.dart';
 import 'package:rainwater_calculator/services/idea_store.dart';
+import 'package:rainwater_calculator/services/input_validator.dart';
 import 'package:rainwater_calculator/services/notification_store.dart';
 import 'package:rainwater_calculator/services/report_service.dart';
 
@@ -872,6 +874,68 @@ void main() {
 
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
+    });
+
+    test('InputValidator sanitizes HTML/script tags and validates lengths', () {
+      expect(
+        InputValidator.sanitize('<script>alert(1)</script>Clean Title'),
+        'alert(1)Clean Title',
+      );
+      expect(InputValidator.validateTitle('ab'), isNotNull);
+      expect(InputValidator.validateTitle('Valid Idea Title'), isNull);
+      expect(InputValidator.validateDescription('Too short'), isNotNull);
+      expect(
+        InputValidator.validateDescription('A detailed description of the idea.'),
+        isNull,
+      );
+      expect(InputValidator.validateComment('x'), isNotNull);
+      expect(InputValidator.validateComment('Great suggestion!'), isNull);
+    });
+
+    testWidgets('RBAC hides Admin route from members and blocks direct access',
+        (tester) async {
+      final auth = AuthService();
+      await auth.initialize();
+      await auth.register(
+        name: 'Primary Admin',
+        email: 'admin1@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      await auth.logout();
+
+      // Second user defaults to Member role
+      await auth.register(
+        name: 'Regular Member',
+        email: 'member@ideanest.app',
+        password: 'StrongPass1!',
+      );
+      expect(auth.isAdmin, isFalse);
+
+      await tester.pumpWidget(IdeaNestApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      // Admin destination should not be shown to Member
+      expect(find.text('Admin'), findsNothing);
+
+      // Direct render of AdminPanelScreen should show Access Denied
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdminPanelScreen(
+              store: IdeaStore(),
+              authService: auth,
+              announcementStore: AnnouncementStore(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Access Denied'), findsOneWidget);
+      expect(
+        find.text('Administrator role required to access this protected route.'),
+        findsOneWidget,
+      );
     });
   });
 }

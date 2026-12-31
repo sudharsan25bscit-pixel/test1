@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/idea.dart';
 import 'app_database.dart';
+import 'input_validator.dart';
 import 'notification_store.dart';
 
 class IdeaStore extends ChangeNotifier {
@@ -242,8 +243,8 @@ class IdeaStore extends ChangeNotifier {
     final index = _ideas.indexWhere((i) => i.id == id);
     if (index == -1) return;
     final idea = _ideas[index];
-    idea.title = title.trim();
-    idea.description = description.trim();
+    idea.title = InputValidator.sanitize(title);
+    idea.description = InputValidator.sanitize(description);
     idea.category = category;
     idea.tags = tags.isEmpty ? [category.label] : tags;
     notificationStore?.addNotification(
@@ -286,7 +287,7 @@ class IdeaStore extends ChangeNotifier {
     required String message,
     String? author,
   }) {
-    final trimmed = message.trim();
+    final trimmed = InputValidator.sanitize(message);
     if (trimmed.isEmpty) return;
     final index = _ideas.indexWhere((i) => i.id == ideaId);
     if (index == -1) return;
@@ -326,13 +327,13 @@ class IdeaStore extends ChangeNotifier {
     String author = 'You',
   }) {
     final id = DateTime.now().microsecondsSinceEpoch.toString();
-    final trimmedTitle = title.trim();
+    final trimmedTitle = InputValidator.sanitize(title);
     _ideas.insert(
       0,
       Idea(
         id: id,
         title: trimmedTitle,
-        description: description.trim(),
+        description: InputValidator.sanitize(description),
         category: category,
         tags: tags.isEmpty ? [category.label] : tags,
         author: author,

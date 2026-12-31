@@ -41,6 +41,39 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         widget.announcementStore,
       ]),
       builder: (context, _) {
+        if (!widget.authService.isAdmin) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.lock_person_rounded,
+                    size: 64,
+                    color: colors.error,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Access Denied',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Administrator role required to access this protected route.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         final adminName = widget.authService.currentUser?.name ?? 'Admin';
         return LayoutBuilder(
           builder: (context, constraints) {
